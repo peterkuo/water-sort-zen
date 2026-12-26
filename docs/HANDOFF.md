@@ -72,3 +72,11 @@ node tools/preview.mjs
 - 轉正（移除 `Beta` 標記）前須通過 5 角色黑盒假人驗貨（Persona QA）。
 - 極高關卡（10 色混雜）在最糟情況下若求解器達搜尋上限，提示會改採啟發式推薦合法移動；仍可隨時免費撤銷或 `+ 試管`。
 - 下一步：由「GH 發布員」依單線佇列建立 `peterkuo/water-sort-zen`、推送 `main`、啟用 Pages、驗證線上站點並投遞 `directory-queue`。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T16:06:03.999Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/water-sort-zen（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/water-sort-zen/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs water-sort-zen --sync --queue` 投遞至 `webApps` 待合批收錄。
