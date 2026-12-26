@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Water Sort — calm, ad-free color sorting puzzle with infinite undo, colorblind symbols, and smooth pouring animation. Works offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Water Sort">
+  <meta property="og:description" content="Water Sort — calm, ad-free color sorting puzzle with infinite undo, colorblind symbols, and smooth pouring animation. Works offline.">
+  <title>Water Sort</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./engine.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand-row">
+        <strong id="appTitle" data-text="appName">Water Sort</strong>
+        <small id="version" dir="ltr">v001 · Beta</small>
+      </div>
+      <div class="header-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="status-bar" aria-label="Game status">
+      <button id="levelBtn" type="button" class="pill-btn" aria-haspopup="dialog">
+        <span data-text="levelLabel">Level</span>
+        <span id="levelNum" class="num" dir="ltr">1</span>
+        <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="metrics" aria-live="polite">
+        <span class="metric"><span data-text="moves">Moves</span> <output id="movesNum" class="num" dir="ltr">0</output></span>
+        <span class="metric-sep" aria-hidden="true">·</span>
+        <span class="metric"><span id="bestLabel" data-text="par">Par</span> <span id="bestNum" class="num" dir="ltr">3</span></span>
+      </div>
+      <button id="shareBtn" type="button" class="icon-btn" aria-label="Share">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0-12l-4.5 4.5M12 3l4.5 4.5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </section>
+
+    <section class="stage" aria-label="Sorting board">
+      <div id="board" class="board" dir="ltr"></div>
+      <svg id="pourLayer" class="pour-layer" aria-hidden="true"></svg>
+      <p id="hintBanner" class="hint-banner" role="status" aria-live="polite" hidden></p>
+    </section>
+
+    <nav class="controls" aria-label="Game controls">
+      <button id="undoBtn" type="button" class="ctrl-btn" disabled>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span data-text="undo">Undo</span>
+      </button>
+      <button id="hintBtn" type="button" class="ctrl-btn">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.2V17h6v-1.3c0-.8.4-1.6 1-2.2A6 6 0 0 0 12 3zm-2.5 18h5M10 17v1a2 2 0 1 0 4 0v-1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span data-text="hint">Hint</span>
+      </button>
+      <button id="addTubeBtn" type="button" class="ctrl-btn">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6M10 4v12a2 2 0 0 0 4 0V4M12 10h0M6 12h2m9 0h2m-1-1v2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span id="addTubeText" data-text="addTube">+ Tube</span>
+      </button>
+      <button id="resetBtn" type="button" class="ctrl-btn">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66L20 8.5M20 3.5v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span data-text="reset">Reset</span>
+      </button>
+      <button id="symbolsBtn" type="button" class="ctrl-btn toggle-btn" aria-pressed="true">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l4 7H8l4-7zm-6 11a3 3 0 1 0 6 0 3 3 0 0 0-6 0zm9-3h5v5h-5v-5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span data-text="symbols">Symbols</span>
+      </button>
+      <button id="soundBtn" type="button" class="ctrl-btn toggle-btn" aria-pressed="false">
+        <svg id="soundIcon" class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4V5zm5.5 4.5l4 5m0-5l-4 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span data-text="sound">Sound</span>
+      </button>
+    </nav>
+  </main>
+
+  <dialog id="levelsDialog" aria-labelledby="levelsTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="levelsTitle" data-text="levelsTitle">Select level</h2>
+      <button id="closeLevels" aria-label="Close">×</button>
+    </form>
+    <p class="dialog-note" data-text="levelsHint">Free to replay any unlocked level or jump ahead—no ads, ever.</p>
+    <div id="levelsGrid" class="levels-grid" dir="ltr"></div>
+    <div class="dialog-actions">
+      <button id="skipLevelBtn" type="button" class="primary-btn" data-text="nextUnlock">Next level</button>
+    </div>
+  </dialog>
+
+  <dialog id="winDialog" aria-labelledby="winTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="winTitle" data-text="winTitle">Level clear</h2>
+      <button id="closeWin" aria-label="Close">×</button>
+    </form>
+    <div class="win-body">
+      <div class="win-dots" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <p id="winSubtitle" class="win-subtitle" data-text="winSubtitle">Nicely sorted.</p>
+      <p id="newBestTag" class="new-best" data-text="newBest" hidden>New best!</p>
+      <div class="win-stats">
+        <div><span data-text="levelLabel">Level</span><strong id="winLevel" class="num" dir="ltr">1</strong></div>
+        <div><span data-text="moves">Moves</span><strong id="winMoves" class="num" dir="ltr">0</strong></div>
+        <div><span data-text="best">Best</span><strong id="winBest" class="num" dir="ltr">0</strong></div>
+      </div>
+      <div class="win-actions">
+        <button id="winNextBtn" type="button" class="primary-btn" data-text="nextLevel">Next level</button>
+        <div class="win-secondary">
+          <button id="winReplayBtn" type="button" class="ghost-btn" data-text="replay">Replay</button>
+          <button id="winShareBtn" type="button" class="ghost-btn" data-text="share">Share</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+    <section class="help-rules">
+      <h3 data-text="rulesTitle">How to play</h3>
+      <p data-text="rulesBody"></p>
+      <p class="keys-hint" data-text="keysHint"></p>
+    </section>
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="water-sort-zen.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=water-sort-zen&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+</body>
+</html>

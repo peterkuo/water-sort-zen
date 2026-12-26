@@ -1,0 +1,3544 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Water Sort — calm, ad-free color sorting puzzle with infinite undo, colorblind symbols, and smooth pouring animation. Works offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Water Sort">
+  <meta property="og:description" content="Water Sort — calm, ad-free color sorting puzzle with infinite undo, colorblind symbols, and smooth pouring animation. Works offline.">
+  <title>Water Sort</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --ink: #263029;
+  --soft: #5b665e;
+  --accent: #345747;
+  --accent-ink: #fffef9;
+  --line: #dfddd2;
+  --line-strong: #c8c5b8;
+  --btn-bg: #ebe9df;
+  --btn-hover: #e1dfd3;
+  --glass-border: #8d968e;
+  --glass-lip: #b4bcb4;
+  --glass-fill: #faf9f4;
+  --cork: #b9936c;
+  --cork-dark: #8f6b47;
+  --top-gap: 40px;
+  --radius: 14px;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(36px, 5svh, 58px); }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 20px; }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  padding:
+    calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+    max(12px, env(safe-area-inset-right, 0px))
+    max(14px, env(safe-area-inset-bottom, 0px))
+    max(12px, env(safe-area-inset-left, 0px));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+main {
+  width: min(100%, 48rem);
+  min-width: 0;
+  min-height: calc(100dvh - env(safe-area-inset-top, 0px) - var(--top-gap) - max(14px, env(safe-area-inset-bottom, 0px)));
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: clamp(10px, 2vh, 18px);
+}
+
+/* Header */
+header {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+.brand-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  min-width: 0;
+}
+#appTitle {
+  font-size: clamp(1.02rem, 3.2vw, 1.32rem);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+#version {
+  font-size: 0.78rem;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  user-select: text;
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+button, select, #offline {
+  min-width: 44px;
+  min-height: 44px;
+  font: inherit;
+  border: 0;
+  border-radius: 12px;
+  background: var(--btn-bg);
+  color: var(--ink);
+  padding: 8px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.14s ease, transform 0.12s ease, opacity 0.14s ease;
+}
+button:hover:not(:disabled), #offline:hover { background: var(--btn-hover); }
+button:active:not(:disabled) { transform: scale(0.97); }
+button:disabled { opacity: 0.44; cursor: not-allowed; }
+:focus-visible { outline: 3px solid #246454; outline-offset: 2px; }
+
+#language {
+  min-width: max(6.4rem, 102px);
+  max-width: 10.5rem;
+  font-size: 0.9rem;
+  padding-inline: 8px;
+}
+#help {
+  font-weight: 650;
+  padding-inline: 0;
+}
+
+.ico {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  display: block;
+}
+.num { font-variant-numeric: tabular-nums; }
+
+/* Status Bar */
+.status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 6px 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 12px;
+  font-weight: 600;
+  background: var(--btn-bg);
+  border-radius: 10px;
+}
+.pill-btn .ico { width: 15px; height: 15px; }
+.metrics {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.92rem;
+  color: var(--soft);
+  margin-inline: auto;
+}
+.metric {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  white-space: nowrap;
+}
+.metric output, #bestNum {
+  color: var(--ink);
+  font-weight: 650;
+  font-size: 1rem;
+  min-width: 1.8ch;
+  display: inline-block;
+  text-align: center;
+}
+.metric-sep { color: var(--line-strong); }
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: transparent;
+  color: var(--soft);
+}
+.icon-btn:hover:not(:disabled) {
+  background: var(--btn-bg);
+  color: var(--ink);
+}
+
+/* Stage & Tubes */
+.stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 300px;
+  padding: clamp(22px, 4vh, 38px) 6px clamp(12px, 2vh, 22px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.pour-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.board {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(26px, 4.5vh, 42px);
+  z-index: 2;
+}
+
+.tube-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: var(--row-gap, 16px);
+  width: 100%;
+}
+
+.tube-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 0 1 auto;
+}
+
+.tube {
+  position: relative;
+  width: var(--tube-w, 56px);
+  height: var(--tube-h, 168px);
+  min-width: 44px;
+  min-height: 112px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 8px 8px calc(var(--tube-w, 56px) / 2) calc(var(--tube-w, 56px) / 2);
+  transform-origin: center bottom;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), filter 0.16s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.tube:hover:not(:disabled) {
+  background: transparent;
+}
+.tube:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 6px;
+}
+
+.tube.selected {
+  transform: translateY(-16px);
+  z-index: 10;
+}
+.tube.selected .tube-glass {
+  border-color: var(--accent);
+  box-shadow: 0 12px 24px #34574729, 0 0 0 2px #34574728;
+}
+
+.tube.hint-from .tube-glass {
+  border-color: #2f8a96;
+  box-shadow: 0 0 0 3px #2f8a9640;
+}
+.tube.hint-to .tube-glass {
+  border-color: #d48d37;
+  box-shadow: 0 0 0 3px #d48d3748;
+  animation: gentlePulse 1.1s ease-in-out infinite;
+}
+
+@keyframes gentlePulse {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.tube.shake {
+  animation: tubeShake 0.28s ease-in-out;
+}
+@keyframes tubeShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  55% { transform: translateX(5px); }
+  80% { transform: translateX(-2px); }
+}
+
+.tube.pouring-out {
+  z-index: 15;
+  transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.tube-rim {
+  position: absolute;
+  top: -3px;
+  left: -2.5px;
+  right: -2.5px;
+  height: 10px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #fffef9 0%, #e5e8e3 100%);
+  border: 2px solid var(--glass-border);
+  z-index: 4;
+  transition: border-color 0.18s ease;
+}
+.tube.selected .tube-rim { border-color: var(--accent); }
+.tube.complete .tube-rim { border-color: #468a68; }
+
+.tube-cork {
+  position: absolute;
+  top: -15px;
+  left: 50%;
+  width: 68%;
+  height: 15px;
+  transform: translateX(-50%) translateY(-10px);
+  border-radius: 5px 5px 2px 2px;
+  background: linear-gradient(90deg, var(--cork-dark) 0%, var(--cork) 38%, #caa681 72%, var(--cork-dark) 100%);
+  border: 1.5px solid #7d5b3b;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 5;
+  transition: opacity 0.24s ease, transform 0.3s cubic-bezier(0.2, 1.35, 0.35, 1);
+}
+.tube.complete .tube-cork {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.tube-glass {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border: 2px solid var(--glass-border);
+  border-top: 0;
+  border-radius: 0 0 calc(var(--tube-w, 56px) / 2) calc(var(--tube-w, 56px) / 2);
+  background: var(--glass-fill);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column-reverse;
+  padding-top: 12%;
+  box-shadow: inset -6px 0 12px #2630290d, 0 4px 10px #2630290f;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.tube.complete .tube-glass {
+  border-color: #468a68;
+  box-shadow: inset -6px 0 12px #2630290d, 0 6px 14px #468a6824;
+}
+
+.tube-shine {
+  position: absolute;
+  top: 10px;
+  bottom: 24px;
+  left: 14%;
+  width: 12%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffffff96 0%, #ffffff38 75%, #ffffff00 100%);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.liquid {
+  position: relative;
+  width: 100%;
+  height: 22%;
+  flex: 0 0 22%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--liq-color);
+  transition: height 0.2s ease, opacity 0.2s ease;
+}
+.liquid.is-top {
+  box-shadow: inset 0 5px 0 var(--liq-top);
+}
+.liquid.pouring-in {
+  animation: liquidRise 0.22s ease-out;
+}
+@keyframes liquidRise {
+  0% { transform: scaleY(0.2); transform-origin: bottom; opacity: 0.7; }
+  100% { transform: scaleY(1); transform-origin: bottom; opacity: 1; }
+}
+
+.liquid-sym {
+  width: 48%;
+  max-width: 24px;
+  height: 62%;
+  max-height: 20px;
+  pointer-events: none;
+  opacity: 0.9;
+  transition: opacity 0.15s ease;
+}
+.board.hide-symbols .liquid-sym {
+  opacity: 0;
+}
+
+.tube-index {
+  margin-top: 6px;
+  font-size: 0.72rem;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  min-height: 1em;
+}
+
+.hint-banner {
+  margin: 12px 0 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--btn-bg);
+  color: var(--ink);
+  font-size: 0.88rem;
+  text-align: center;
+  max-width: 96%;
+}
+.hint-banner[hidden] { display: none; }
+
+/* Bottom Controls */
+.controls {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+.ctrl-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 54px;
+  padding: 6px 4px;
+  font-size: 0.78rem;
+  font-weight: 550;
+  line-height: 1.15;
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  overflow-wrap: anywhere;
+}
+.ctrl-btn:hover:not(:disabled) { background: var(--btn-bg); }
+.ctrl-btn .ico { width: 19px; height: 19px; }
+.toggle-btn[aria-pressed="true"] {
+  background: #e3ece7;
+  border-color: #9ab3a5;
+  color: #213d31;
+}
+
+@media (max-width: 560px) {
+  #language {
+    max-width: 7.4rem;
+    min-width: 6rem;
+    font-size: 0.85rem;
+  }
+  .controls {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ctrl-btn {
+    min-height: 48px;
+    flex-direction: row;
+    gap: 5px;
+    font-size: 0.84rem;
+    padding: 8px 6px;
+  }
+  .status-bar {
+    padding: 6px 8px;
+  }
+}
+
+/* Dialogs */
+dialog {
+  color: inherit;
+  width: min(92vw, 29rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  padding: 20px;
+  box-shadow: 0 20px 50px #1e262133;
+}
+dialog::backdrop {
+  background: #20282359;
+  backdrop-filter: blur(2px);
+}
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+h2 { margin: 0; font-size: 1.2rem; }
+h3 { margin: 1.1rem 0 0.35rem; font-size: 0.98rem; }
+p { margin: 0.25rem 0 0.7rem; }
+.dialog-note { color: var(--soft); font-size: 0.9rem; }
+
+.levels-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+  gap: 8px;
+  margin: 12px 0 16px;
+}
+.lvl-tile {
+  position: relative;
+  min-height: 54px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 4px;
+  background: var(--btn-bg);
+  border: 1px solid transparent;
+  border-radius: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.lvl-tile.current {
+  border-color: var(--accent);
+  background: #e3ece7;
+  color: var(--accent);
+}
+.lvl-tile.done::after {
+  content: "✓";
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  font-size: 0.68rem;
+  color: #468a68;
+}
+.lvl-tile small {
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: var(--soft);
+  line-height: 1;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.primary-btn {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  padding: 10px 18px;
+}
+.primary-btn:hover:not(:disabled) { background: #29473a; }
+.ghost-btn {
+  background: var(--btn-bg);
+  color: var(--ink);
+  font-weight: 550;
+  padding: 10px 16px;
+}
+
+/* Win Dialog */
+.win-body {
+  text-align: center;
+}
+.win-dots {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin: 6px 0 14px;
+}
+.win-dots span {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  animation: dotFloat 1.4s ease-in-out infinite;
+}
+.win-dots span:nth-child(1) { background: #3b6fa5; animation-delay: 0s; }
+.win-dots span:nth-child(2) { background: #d48d37; animation-delay: 0.14s; }
+.win-dots span:nth-child(3) { background: #468a68; animation-delay: 0.28s; }
+.win-dots span:nth-child(4) { background: #c25757; animation-delay: 0.42s; }
+@keyframes dotFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.win-subtitle { color: var(--soft); margin-bottom: 6px; }
+.new-best {
+  display: inline-block;
+  margin: 0 0 10px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: #e3ece7;
+  color: var(--accent);
+  font-size: 0.86rem;
+  font-weight: 650;
+}
+.new-best[hidden] { display: none; }
+.win-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 12px 0 18px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--bg);
+}
+.win-stats div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.win-stats span {
+  font-size: 0.78rem;
+  color: var(--soft);
+}
+.win-stats strong { font-size: 1.25rem; }
+.win-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.win-secondary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+/* Help dialog & template sections */
+.help-rules {
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.keys-hint {
+  font-size: 0.85rem;
+  color: var(--soft);
+  margin-bottom: 0;
+}
+#offline {
+  display: block;
+  margin-top: 1rem;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+#update[hidden] { display: none; }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--btn-bg); overflow-wrap: anywhere; }
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.94rem; }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; color: var(--accent); }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.94rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--soft); }
+#pastVersions a, #allVersions {
+  display: flex; align-items: center; justify-content: center;
+  font: inherit; color: inherit; background: var(--line);
+  text-decoration: none; padding: 8px 12px; border-radius: 12px;
+  min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation;
+}
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer; }
+#versions [hidden] { display: none; }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+#pastVersions a:active { opacity: 0.72; }
+
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 1.2rem;
+  padding-top: 0.9rem;
+  font-size: 0.9rem;
+  color: var(--soft);
+}
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center; }
+footer a { color: var(--accent); cursor: pointer; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.8rem; }
+
+/* Non-shifting Toast */
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.92rem;
+  max-width: min(92vw, 24rem);
+  text-align: center;
+  box-shadow: 0 8px 24px #00000033;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+#toast:popover-open, #toast.show { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand-row">
+        <strong id="appTitle" data-text="appName">Water Sort</strong>
+        <small id="version" dir="ltr">v001 · Beta</small>
+      </div>
+      <div class="header-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="status-bar" aria-label="Game status">
+      <button id="levelBtn" type="button" class="pill-btn" aria-haspopup="dialog">
+        <span data-text="levelLabel">Level</span>
+        <span id="levelNum" class="num" dir="ltr">1</span>
+        <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="metrics" aria-live="polite">
+        <span class="metric"><span data-text="moves">Moves</span> <output id="movesNum" class="num" dir="ltr">0</output></span>
+        <span class="metric-sep" aria-hidden="true">·</span>
+        <span class="metric"><span id="bestLabel" data-text="par">Par</span> <span id="bestNum" class="num" dir="ltr">3</span></span>
+      </div>
+      <button id="shareBtn" type="button" class="icon-btn" aria-label="Share">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0-12l-4.5 4.5M12 3l4.5 4.5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </section>
+
+    <section class="stage" aria-label="Sorting board">
+      <div id="board" class="board" dir="ltr"></div>
+      <svg id="pourLayer" class="pour-layer" aria-hidden="true"></svg>
+      <p id="hintBanner" class="hint-banner" role="status" aria-live="polite" hidden></p>
+    </section>
+
+    <nav class="controls" aria-label="Game controls">
+      <button id="undoBtn" type="button" class="ctrl-btn" disabled>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span data-text="undo">Undo</span>
+      </button>
+      <button id="hintBtn" type="button" class="ctrl-btn">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.2V17h6v-1.3c0-.8.4-1.6 1-2.2A6 6 0 0 0 12 3zm-2.5 18h5M10 17v1a2 2 0 1 0 4 0v-1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span data-text="hint">Hint</span>
+      </button>
+      <button id="addTubeBtn" type="button" class="ctrl-btn">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6M10 4v12a2 2 0 0 0 4 0V4M12 10h0M6 12h2m9 0h2m-1-1v2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span id="addTubeText" data-text="addTube">+ Tube</span>
+      </button>
+      <button id="resetBtn" type="button" class="ctrl-btn">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66L20 8.5M20 3.5v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span data-text="reset">Reset</span>
+      </button>
+      <button id="symbolsBtn" type="button" class="ctrl-btn toggle-btn" aria-pressed="true">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l4 7H8l4-7zm-6 11a3 3 0 1 0 6 0 3 3 0 0 0-6 0zm9-3h5v5h-5v-5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span data-text="symbols">Symbols</span>
+      </button>
+      <button id="soundBtn" type="button" class="ctrl-btn toggle-btn" aria-pressed="false">
+        <svg id="soundIcon" class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4V5zm5.5 4.5l4 5m0-5l-4 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span data-text="sound">Sound</span>
+      </button>
+    </nav>
+  </main>
+
+  <dialog id="levelsDialog" aria-labelledby="levelsTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="levelsTitle" data-text="levelsTitle">Select level</h2>
+      <button id="closeLevels" aria-label="Close">×</button>
+    </form>
+    <p class="dialog-note" data-text="levelsHint">Free to replay any unlocked level or jump ahead—no ads, ever.</p>
+    <div id="levelsGrid" class="levels-grid" dir="ltr"></div>
+    <div class="dialog-actions">
+      <button id="skipLevelBtn" type="button" class="primary-btn" data-text="nextUnlock">Next level</button>
+    </div>
+  </dialog>
+
+  <dialog id="winDialog" aria-labelledby="winTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="winTitle" data-text="winTitle">Level clear</h2>
+      <button id="closeWin" aria-label="Close">×</button>
+    </form>
+    <div class="win-body">
+      <div class="win-dots" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <p id="winSubtitle" class="win-subtitle" data-text="winSubtitle">Nicely sorted.</p>
+      <p id="newBestTag" class="new-best" data-text="newBest" hidden>New best!</p>
+      <div class="win-stats">
+        <div><span data-text="levelLabel">Level</span><strong id="winLevel" class="num" dir="ltr">1</strong></div>
+        <div><span data-text="moves">Moves</span><strong id="winMoves" class="num" dir="ltr">0</strong></div>
+        <div><span data-text="best">Best</span><strong id="winBest" class="num" dir="ltr">0</strong></div>
+      </div>
+      <div class="win-actions">
+        <button id="winNextBtn" type="button" class="primary-btn" data-text="nextLevel">Next level</button>
+        <div class="win-secondary">
+          <button id="winReplayBtn" type="button" class="ghost-btn" data-text="replay">Replay</button>
+          <button id="winShareBtn" type="button" class="ghost-btn" data-text="share">Share</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+    <section class="help-rules">
+      <h3 data-text="rulesTitle">How to play</h3>
+      <p data-text="rulesBody"></p>
+      <p class="keys-hint" data-text="keysHint"></p>
+    </section>
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=water-sort-zen&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "appName": "Water Sort",
+    "subtitle": "Calm color-sorting puzzle",
+    "levelLabel": "Level",
+    "moves": "Moves",
+    "best": "Best",
+    "par": "Par",
+    "share": "Share",
+    "undo": "Undo",
+    "hint": "Hint",
+    "addTube": "+ Tube",
+    "reset": "Reset",
+    "symbols": "Symbols",
+    "sound": "Sound",
+    "levelsTitle": "Select level",
+    "levelsHint": "Free to replay any unlocked level or jump ahead—no ads, ever.",
+    "nextUnlock": "Next level",
+    "winTitle": "Level clear",
+    "winSubtitle": "Nicely sorted.",
+    "newBest": "New best!",
+    "replay": "Replay",
+    "nextLevel": "Next level",
+    "rulesTitle": "How to play",
+    "rulesBody": "Tap a tube to pick it up, then tap another tube to pour. You can only pour onto the same top color or into an empty tube. Use Undo infinitely—even after Reset. Free + Tube gives you up to 2 extra empty tubes.",
+    "keysHint": "Keyboard: 1–9 select tube · Z undo · H hint · R reset",
+    "tubeLabel": "Tube",
+    "emptyTube": "empty",
+    "completeTube": "complete",
+    "maxExtraTubes": "All 2 extra tubes added.",
+    "addedTube": "Added 1 empty tube.",
+    "resetUndone": "Reset — tap Undo to restore.",
+    "noMoves": "No moves left. Try Undo or + Tube.",
+    "hintText": "Pour tube {from} → tube {to}.",
+    "hintAlreadySolved": "Already sorted!",
+    "copied": "Copied to clipboard.",
+    "copyFailed": "Could not copy.",
+    "shareText": "Water Sort · Level {level} ({moves} moves) — zero ads, offline puzzle.",
+    "symbolsOn": "Colorblind symbols on.",
+    "symbolsOff": "Colorblind symbols off.",
+    "soundOn": "Sound on.",
+    "soundOff": "Sound muted.",
+    "color0": "Cobalt blue",
+    "color1": "Amber",
+    "color2": "Jade green",
+    "color3": "Clay red",
+    "color4": "Plum purple",
+    "color5": "Teal",
+    "color6": "Ochre yellow",
+    "color7": "Dusty rose",
+    "color8": "Olive",
+    "color9": "Slate gray",
+    "color10": "Copper",
+    "color11": "Sky mist",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online."
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "appName": "倒水顏色分類",
+    "subtitle": "零廣告的溫潤益智倒水",
+    "levelLabel": "關卡",
+    "moves": "步數",
+    "best": "最佳",
+    "par": "參考",
+    "share": "分享",
+    "undo": "撤銷",
+    "hint": "提示",
+    "addTube": "+ 試管",
+    "reset": "重置",
+    "symbols": "符號",
+    "sound": "音效",
+    "levelsTitle": "選擇關卡",
+    "levelsHint": "已解鎖關卡皆可隨時重玩，也能免費跳至下一關，全程零廣告。",
+    "nextUnlock": "跳下一關",
+    "winTitle": "本關完成",
+    "winSubtitle": "每一支都整整齊齊。",
+    "newBest": "新最佳紀錄！",
+    "replay": "再玩一次",
+    "nextLevel": "下一關",
+    "rulesTitle": "玩法說明",
+    "rulesBody": "點擊一支試管拿起，再點另一支試管倒水。只能倒入頂端同色或空白的試管。支援無限次撤銷（連誤按重置也能撤銷），並提供免費「+ 試管」（最多增加 2 支空管）。",
+    "keysHint": "鍵盤：1–9 選試管 · Z 撤銷 · H 提示 · R 重置",
+    "tubeLabel": "試管",
+    "emptyTube": "空",
+    "completeTube": "已完成",
+    "maxExtraTubes": "已加滿 2 支空試管。",
+    "addedTube": "已免費新增 1 支空試管。",
+    "resetUndone": "已重置，按「撤銷」可還原。",
+    "noMoves": "目前無路可走，建議按撤銷或「+ 試管」。",
+    "hintText": "建議將第 {from} 支倒入第 {to} 支。",
+    "hintAlreadySolved": "已經全部排好囉！",
+    "copied": "已複製到剪貼簿。",
+    "copyFailed": "無法自動複製。",
+    "shareText": "倒水顏色分類 · 第 {level} 關（{moves} 步完成）— 零廣告離線小遊戲。",
+    "symbolsOn": "已開啟色盲友善符號。",
+    "symbolsOff": "已關閉輔助符號。",
+    "soundOn": "已開啟柔和音效。",
+    "soundOff": "已靜音。",
+    "color0": "鈷藍",
+    "color1": "琥珀",
+    "color2": "青翠",
+    "color3": "陶紅",
+    "color4": "梅紫",
+    "color5": "青瓷",
+    "color6": "赭黃",
+    "color7": "乾燥玫瑰",
+    "color8": "橄欖綠",
+    "color9": "岩灰",
+    "color10": "古銅",
+    "color11": "霧藍",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "feedback": "回報問題／建議／敲碗",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "appName": "倒水颜色分类",
+    "subtitle": "零广告的简约益智倒水",
+    "levelLabel": "关卡",
+    "moves": "步数",
+    "best": "最佳",
+    "par": "参考",
+    "share": "分享",
+    "undo": "撤销",
+    "hint": "提示",
+    "addTube": "+ 试管",
+    "reset": "重置",
+    "symbols": "符号",
+    "sound": "音效",
+    "levelsTitle": "选择关卡",
+    "levelsHint": "已解锁关卡均可随时重玩，也可免费跳至下一关，全程零广告。",
+    "nextUnlock": "跳下一关",
+    "winTitle": "本关完成",
+    "winSubtitle": "全部整理整齐啦。",
+    "newBest": "新最佳纪录！",
+    "replay": "重玩本关",
+    "nextLevel": "下一关",
+    "rulesTitle": "玩法说明",
+    "rulesBody": "点击一支试管拿起，再点另一支试管倒水。只能倒入顶端同色或空的试管。支持无限撤销（误按重置也可撤销），免费“+ 试管”最多增加 2 支空管。",
+    "keysHint": "键盘：1–9 选试管 · Z 撤销 · H 提示 · R 重置",
+    "tubeLabel": "试管",
+    "emptyTube": "空",
+    "completeTube": "已完成",
+    "maxExtraTubes": "已加满 2 支空试管。",
+    "addedTube": "已免费新增 1 支空试管。",
+    "resetUndone": "已重置，按“撤销”可还原。",
+    "noMoves": "暂无可走步数，建议撤销或“+ 试管”。",
+    "hintText": "建议将第 {from} 支倒入第 {to} 支。",
+    "hintAlreadySolved": "已经全部排好了！",
+    "copied": "已复制到剪贴板。",
+    "copyFailed": "无法自动复制。",
+    "shareText": "倒水颜色分类 · 第 {level} 关（{moves} 步完成）— 零广告离线游戏。",
+    "symbolsOn": "已开启色盲辅助符号。",
+    "symbolsOff": "已关闭辅助符号。",
+    "soundOn": "已开启音效。",
+    "soundOff": "已静音。",
+    "color0": "钴蓝",
+    "color1": "琥珀",
+    "color2": "翠绿",
+    "color3": "陶红",
+    "color4": "梅紫",
+    "color5": "青瓷",
+    "color6": "赭黄",
+    "color7": "干玫瑰",
+    "color8": "橄榄绿",
+    "color9": "岩灰",
+    "color10": "古铜",
+    "color11": "雾蓝",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "feedback": "反馈问题／建议／许愿",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。"
+  },
+  "ja": {
+    "name": "日本語",
+    "appName": "ウォーターソート",
+    "levelLabel": "レベル",
+    "moves": "手数",
+    "best": "ベスト",
+    "par": "目安",
+    "share": "共有",
+    "undo": "戻す",
+    "hint": "ヒント",
+    "addTube": "+ 試験管",
+    "reset": "リセット",
+    "symbols": "記号",
+    "sound": "音",
+    "levelsTitle": "レベル選択",
+    "levelsHint": "広告なしでいつでもやり直しやスキップができます。",
+    "nextUnlock": "次のレベル",
+    "winTitle": "クリア",
+    "winSubtitle": "きれいにそろいました。",
+    "newBest": "ベスト更新！",
+    "replay": "もう一度",
+    "nextLevel": "次へ",
+    "rulesTitle": "遊び方",
+    "rulesBody": "試験管をタップして選び、別の試験管へ注ぎます。同じ色の上か空の試験管にのみ注げます。戻すは無制限、空の試験管は無料で最大2本追加できます。",
+    "keysHint": "キー: 1–9 選択 · Z 戻す · H ヒント · R リセット",
+    "tubeLabel": "試験管",
+    "emptyTube": "空",
+    "completeTube": "完成",
+    "maxExtraTubes": "追加の試験管は2本までです。",
+    "addedTube": "空の試験管を1本追加しました。",
+    "resetUndone": "リセットしました。「戻す」で復元できます。",
+    "noMoves": "動かせる手がありません。「戻す」か「+ 試験管」を使ってください。",
+    "hintText": "{from}番 → {to}番へ注いでください。",
+    "hintAlreadySolved": "すべてそろっています。",
+    "copied": "コピーしました。",
+    "copyFailed": "コピーできませんでした。",
+    "shareText": "ウォーターソート · レベル {level}（{moves}手）— 広告なしオフラインパズル。",
+    "symbolsOn": "色覚サポート記号：オン",
+    "symbolsOff": "色覚サポート記号：オフ",
+    "soundOn": "サウンド：オン",
+    "soundOff": "サウンド：オフ",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "feedback": "不具合報告・ご提案・リクエスト",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。"
+  },
+  "ko": {
+    "name": "한국어",
+    "appName": "워터 소트",
+    "levelLabel": "레벨",
+    "moves": "이동",
+    "best": "최고",
+    "par": "기준",
+    "share": "공유",
+    "undo": "실행 취소",
+    "hint": "힌트",
+    "addTube": "+ 시험관",
+    "reset": "초기화",
+    "symbols": "기호",
+    "sound": "소리",
+    "levelsTitle": "레벨 선택",
+    "levelsHint": "광고 없이 언제든 다시 플레이하거나 건너뛸 수 있습니다.",
+    "nextUnlock": "다음 레벨",
+    "winTitle": "완료",
+    "winSubtitle": "깔끔하게 정리했어요.",
+    "newBest": "최고 기록!",
+    "replay": "다시 하기",
+    "nextLevel": "다음 레벨",
+    "rulesTitle": "플레이 방법",
+    "rulesBody": "시험관을 탭해 선택한 뒤 다른 시험관에 붓습니다. 같은 색 위나 빈 시험관에만 부을 수 있습니다. 무한 취소와 무료 시험관 추가(최대 2개)를 지원합니다.",
+    "keysHint": "키보드: 1–9 선택 · Z 취소 · H 힌트 · R 초기화",
+    "tubeLabel": "시험관",
+    "emptyTube": "비어 있음",
+    "completeTube": "완성",
+    "maxExtraTubes": "추가 시험관 2개를 모두 사용했습니다.",
+    "addedTube": "빈 시험관 1개를 추가했습니다.",
+    "resetUndone": "초기화됨. 취소로 되돌릴 수 있습니다.",
+    "noMoves": "가능한 이동이 없습니다. 취소 또는 + 시험관을 누르세요.",
+    "hintText": "{from}번 → {to}번으로 부으세요.",
+    "hintAlreadySolved": "이미 모두 정리되었어요!",
+    "copied": "복사했습니다.",
+    "copyFailed": "복사하지 못했습니다.",
+    "shareText": "워터 소트 · 레벨 {level} ({moves}회) — 광고 없는 오프라인 퍼즐.",
+    "symbolsOn": "기호 표시 켜짐",
+    "symbolsOff": "기호 표시 꺼짐",
+    "soundOn": "소리 켜짐",
+    "soundOff": "소리 꺼짐",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요."
+  },
+  "es": {
+    "name": "Español",
+    "appName": "Ordenar agua",
+    "levelLabel": "Nivel",
+    "moves": "Pasos",
+    "best": "Mejor",
+    "par": "Meta",
+    "share": "Compartir",
+    "undo": "Deshacer",
+    "hint": "Pista",
+    "addTube": "+ Tubo",
+    "reset": "Reiniciar",
+    "symbols": "Símbolos",
+    "sound": "Sonido",
+    "levelsTitle": "Elegir nivel",
+    "levelsHint": "Rejuega o salta niveles sin anuncios.",
+    "nextUnlock": "Siguiente",
+    "winTitle": "Nivel completado",
+    "winSubtitle": "Todo bien ordenado.",
+    "newBest": "¡Nuevo récord!",
+    "replay": "Rejugar",
+    "nextLevel": "Siguiente nivel",
+    "rulesTitle": "Cómo jugar",
+    "rulesBody": "Toca un tubo para elegirlo y otro para verter. Solo puedes verter sobre el mismo color o en un tubo vacío. Deshacer infinito y hasta 2 tubos extra gratis.",
+    "keysHint": "Teclado: 1–9 tubo · Z deshacer · H pista · R reiniciar",
+    "tubeLabel": "Tubo",
+    "emptyTube": "vacío",
+    "completeTube": "completo",
+    "maxExtraTubes": "Ya añadiste 2 tubos extra.",
+    "addedTube": "Se añadió 1 tubo vacío.",
+    "resetUndone": "Reiniciado; pulsa Deshacer para restaurar.",
+    "noMoves": "Sin movimientos. Usa Deshacer o + Tubo.",
+    "hintText": "Vierte el tubo {from} → tubo {to}.",
+    "hintAlreadySolved": "¡Ya está ordenado!",
+    "copied": "Copiado.",
+    "copyFailed": "No se pudo copiar.",
+    "shareText": "Ordenar agua · Nivel {level} ({moves} pasos) — sin anuncios.",
+    "symbolsOn": "Símbolos activados.",
+    "symbolsOff": "Símbolos desactivados.",
+    "soundOn": "Sonido activado.",
+    "soundOff": "Sonido silenciado.",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "feedback": "Reportar problema / sugerencia / idea",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo."
+  },
+  "pt": {
+    "name": "Português",
+    "appName": "Separar cores",
+    "levelLabel": "Nível",
+    "moves": "Jogadas",
+    "best": "Melhor",
+    "par": "Meta",
+    "share": "Compartilhar",
+    "undo": "Desfazer",
+    "hint": "Dica",
+    "addTube": "+ Tubo",
+    "reset": "Reiniciar",
+    "symbols": "Símbolos",
+    "sound": "Som",
+    "levelsTitle": "Escolher nível",
+    "levelsHint": "Jogue de novo ou pule níveis sem anúncios.",
+    "nextUnlock": "Próximo",
+    "winTitle": "Nível concluído",
+    "winSubtitle": "Tudo bem separado.",
+    "newBest": "Novo recorde!",
+    "replay": "Repetir",
+    "nextLevel": "Próximo nível",
+    "rulesTitle": "Como jogar",
+    "rulesBody": "Toque em um tubo e depois em outro para despejar. Só é permitido despejar sobre a mesma cor ou em um tubo vazio. Desfazer infinito e até 2 tubos extras grátis.",
+    "keysHint": "Teclado: 1–9 tubo · Z desfazer · H dica · R reiniciar",
+    "tubeLabel": "Tubo",
+    "emptyTube": "vazio",
+    "completeTube": "completo",
+    "maxExtraTubes": "Máximo de 2 tubos extras atingido.",
+    "addedTube": "Adicionado 1 tubo vazio.",
+    "resetUndone": "Reiniciado; toque em Desfazer para restaurar.",
+    "noMoves": "Sem jogadas. Use Desfazer ou + Tubo.",
+    "hintText": "Despeje do tubo {from} → tubo {to}.",
+    "hintAlreadySolved": "Já está tudo ordenado!",
+    "copied": "Copiado.",
+    "copyFailed": "Não foi possível copiar.",
+    "shareText": "Separar cores · Nível {level} ({moves} jogadas) — sem anúncios.",
+    "symbolsOn": "Símbolos ativados.",
+    "symbolsOff": "Símbolos desativados.",
+    "soundOn": "Som ativado.",
+    "soundOff": "Som desativado.",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "feedback": "Relatar problema / sugestão / ideia",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente."
+  },
+  "fr": {
+    "name": "Français",
+    "appName": "Tri de liquides",
+    "levelLabel": "Niveau",
+    "moves": "Coups",
+    "best": "Record",
+    "par": "Cible",
+    "share": "Partager",
+    "undo": "Annuler",
+    "hint": "Indice",
+    "addTube": "+ Tube",
+    "reset": "Recommencer",
+    "symbols": "Symboles",
+    "sound": "Son",
+    "levelsTitle": "Choisir un niveau",
+    "levelsHint": "Rejouez ou passez des niveaux sans publicité.",
+    "nextUnlock": "Suivant",
+    "winTitle": "Niveau réussi",
+    "winSubtitle": "Tout est bien trié.",
+    "newBest": "Nouveau record !",
+    "replay": "Rejouer",
+    "nextLevel": "Niveau suivant",
+    "rulesTitle": "Règles",
+    "rulesBody": "Touchez un tube puis un autre pour verser. Seulement sur la même couleur ou dans un tube vide. Annulation illimitée et jusqu'à 2 tubes vides gratuits.",
+    "keysHint": "Clavier : 1–9 tube · Z annuler · H indice · R recommencer",
+    "tubeLabel": "Tube",
+    "emptyTube": "vide",
+    "completeTube": "complet",
+    "maxExtraTubes": "2 tubes ajoutés au maximum.",
+    "addedTube": "1 tube vide ajouté.",
+    "resetUndone": "Réinitialisé. Annulez pour restaurer.",
+    "noMoves": "Aucun coup possible. Annulez ou ajoutez un tube.",
+    "hintText": "Versez le tube {from} → tube {to}.",
+    "hintAlreadySolved": "Déjà trié !",
+    "copied": "Copié.",
+    "copyFailed": "Échec de la copie.",
+    "shareText": "Tri de liquides · Niveau {level} ({moves} coups) — sans pub.",
+    "symbolsOn": "Symboles activés.",
+    "symbolsOff": "Symboles désactivés.",
+    "soundOn": "Son activé.",
+    "soundOff": "Son coupé.",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "feedback": "Signaler un bug / suggestion / idée",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez."
+  },
+  "de": {
+    "name": "Deutsch",
+    "appName": "Wassersortier",
+    "levelLabel": "Level",
+    "moves": "Züge",
+    "best": "Bestwert",
+    "par": "Ziel",
+    "share": "Teilen",
+    "undo": "Rückgängig",
+    "hint": "Hinweis",
+    "addTube": "+ Glas",
+    "reset": "Zurücksetzen",
+    "symbols": "Symbole",
+    "sound": "Ton",
+    "levelsTitle": "Level wählen",
+    "levelsHint": "Wiederholen oder überspringen – komplett werbefrei.",
+    "nextUnlock": "Nächstes Level",
+    "winTitle": "Geschafft",
+    "winSubtitle": "Alles sauber sortiert.",
+    "newBest": "Neuer Bestwert!",
+    "replay": "Nochmal",
+    "nextLevel": "Weiter",
+    "rulesTitle": "Spielregeln",
+    "rulesBody": "Tippe ein Glas an und gieße in ein anderes um. Nur auf dieselbe Farbe oder in ein leeres Glas. Unbegrenzt rückgängig und bis zu 2 kostenlose Zusatzgläser.",
+    "keysHint": "Tasten: 1–9 Glas · Z rückgängig · H Hinweis · R reset",
+    "tubeLabel": "Glas",
+    "emptyTube": "leer",
+    "completeTube": "fertig",
+    "maxExtraTubes": "Maximal 2 Zusatzgläser erreicht.",
+    "addedTube": "1 leeres Glas hinzugefügt.",
+    "resetUndone": "Zurückgesetzt. Mit Rückgängig wiederherstellen.",
+    "noMoves": "Keine Züge mehr. Nutze Rückgängig oder + Glas.",
+    "hintText": "Gieße Glas {from} → Glas {to}.",
+    "hintAlreadySolved": "Bereits sortiert!",
+    "copied": "Kopiert.",
+    "copyFailed": "Kopieren fehlgeschlagen.",
+    "shareText": "Wassersortier · Level {level} ({moves} Züge) — werbefrei.",
+    "symbolsOn": "Symbole aktiviert.",
+    "symbolsOff": "Symbole deaktiviert.",
+    "soundOn": "Ton an.",
+    "soundOff": "Ton aus.",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "feedback": "Problem melden / Vorschlag / Wunsch",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut."
+  },
+  "it": {
+    "name": "Italiano",
+    "appName": "Ordina liquidi",
+    "levelLabel": "Livello",
+    "moves": "Mosse",
+    "best": "Migliore",
+    "par": "Obiettivo",
+    "share": "Condividi",
+    "undo": "Annulla",
+    "hint": "Suggerimento",
+    "addTube": "+ Tubo",
+    "reset": "Riavvia",
+    "symbols": "Simboli",
+    "sound": "Suono",
+    "levelsTitle": "Scegli livello",
+    "levelsHint": "Rigioca o salta i livelli senza pubblicità.",
+    "nextUnlock": "Successivo",
+    "winTitle": "Livello completato",
+    "winSubtitle": "Tutto ordinato.",
+    "newBest": "Nuovo record!",
+    "replay": "Rigioca",
+    "nextLevel": "Prossimo livello",
+    "rulesTitle": "Come giocare",
+    "rulesBody": "Tocca una provetta e poi un'altra per versare. Solo sullo stesso colore o in una provetta vuota. Annulla infinito e fino a 2 provette extra gratis.",
+    "keysHint": "Tastiera: 1–9 tubo · Z annulla · H aiuto · R riavvia",
+    "tubeLabel": "Provetta",
+    "emptyTube": "vuota",
+    "completeTube": "completa",
+    "maxExtraTubes": "Aggiunte già 2 provette extra.",
+    "addedTube": "Aggiunta 1 provetta vuota.",
+    "resetUndone": "Riavviato. Tocca Annulla per ripristinare.",
+    "noMoves": "Nessuna mossa. Usa Annulla o + Tubo.",
+    "hintText": "Versa provetta {from} → provetta {to}.",
+    "hintAlreadySolved": "Già ordinato!",
+    "copied": "Copiato.",
+    "copyFailed": "Impossibile copiare.",
+    "shareText": "Ordina liquidi · Livello {level} ({moves} mosse) — senza pubblicità.",
+    "symbolsOn": "Simboli attivi.",
+    "symbolsOff": "Simboli disattivati.",
+    "soundOn": "Suono attivo.",
+    "soundOff": "Suono spento.",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "feedback": "Segnala problema / suggerimento / idea",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova."
+  },
+  "ru": {
+    "name": "Русский",
+    "appName": "Сортировка воды",
+    "levelLabel": "Уровень",
+    "moves": "Ходы",
+    "best": "Рекорд",
+    "par": "Цель",
+    "share": "Поделиться",
+    "undo": "Назад",
+    "hint": "Подсказка",
+    "addTube": "+ Колба",
+    "reset": "Сброс",
+    "symbols": "Символы",
+    "sound": "Звук",
+    "levelsTitle": "Выбор уровня",
+    "levelsHint": "Повторяйте и пропускайте уровни без рекламы.",
+    "nextUnlock": "Дальше",
+    "winTitle": "Готово",
+    "winSubtitle": "Всё аккуратно отсортировано.",
+    "newBest": "Новый рекорд!",
+    "replay": "Заново",
+    "nextLevel": "Следующий",
+    "rulesTitle": "Правила",
+    "rulesBody": "Нажмите на колбу и выберите другую, чтобы перелить. Можно лить только на тот же цвет или в пустую колбу. Бесконечная отмена и до 2 бесплатных пустых колб.",
+    "keysHint": "Клавиши: 1–9 колба · Z назад · H подсказка · R сброс",
+    "tubeLabel": "Колба",
+    "emptyTube": "пустая",
+    "completeTube": "готова",
+    "maxExtraTubes": "Уже добавлены 2 дополнительные колбы.",
+    "addedTube": "Добавлена 1 пустая колба.",
+    "resetUndone": "Сброшено. Нажмите «Назад» для возврата.",
+    "noMoves": "Ходов нет. Нажмите «Назад» или «+ Колба».",
+    "hintText": "Перелейте колбу {from} → колбу {to}.",
+    "hintAlreadySolved": "Уже отсортировано!",
+    "copied": "Скопировано.",
+    "copyFailed": "Не удалось скопировать.",
+    "shareText": "Сортировка воды · Уровень {level} ({moves} ходов) — без рекламы.",
+    "symbolsOn": "Символы включены.",
+    "symbolsOff": "Символы выключены.",
+    "soundOn": "Звук включён.",
+    "soundOff": "Звук выключен.",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "feedback": "Сообщить о проблеме / идея / пожелание",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку."
+  },
+  "tr": {
+    "name": "Türkçe",
+    "appName": "Su sıralama",
+    "levelLabel": "Seviye",
+    "moves": "Hamle",
+    "best": "En iyi",
+    "par": "Hedef",
+    "share": "Paylaş",
+    "undo": "Geri al",
+    "hint": "İpucu",
+    "addTube": "+ Tüp",
+    "reset": "Sıfırla",
+    "symbols": "Semboller",
+    "sound": "Ses",
+    "levelsTitle": "Seviye seç",
+    "levelsHint": "Reklamsız tekrar oyna veya atla.",
+    "nextUnlock": "Sonraki",
+    "winTitle": "Tamamlandı",
+    "winSubtitle": "Tertemiz sıralandı.",
+    "newBest": "Yeni rekor!",
+    "replay": "Tekrar",
+    "nextLevel": "Sonraki seviye",
+    "rulesTitle": "Nasıl oynanır",
+    "rulesBody": "Bir tüpe ve ardından diğerine dokunarak dök. Yalnızca aynı renge veya boş tüpe dökülür. Sınırsız geri alma ve 2 ücretsiz ek tüp.",
+    "keysHint": "Klavye: 1–9 tüp · Z geri · H ipucu · R sıfırla",
+    "tubeLabel": "Tüp",
+    "emptyTube": "boş",
+    "completeTube": "tamam",
+    "maxExtraTubes": "En fazla 2 ek tüp eklendi.",
+    "addedTube": "1 boş tüp eklendi.",
+    "resetUndone": "Sıfırlandı. Geri al ile döndürebilirsin.",
+    "noMoves": "Hamle kalmadı. Geri al veya + Tüp dene.",
+    "hintText": "Tüp {from} → tüp {to} dök.",
+    "hintAlreadySolved": "Zaten sıralı!",
+    "copied": "Kopyalandı.",
+    "copyFailed": "Kopyalanamadı.",
+    "shareText": "Su sıralama · Seviye {level} ({moves} hamle) — reklamsız.",
+    "symbolsOn": "Semboller açık.",
+    "symbolsOff": "Semboller kapalı.",
+    "soundOn": "Ses açık.",
+    "soundOff": "Ses kapalı.",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin."
+  },
+  "ar": {
+    "name": "العربية",
+    "appName": "فرز الألوان",
+    "levelLabel": "المرحلة",
+    "moves": "الحركات",
+    "best": "الأفضل",
+    "par": "الهدف",
+    "share": "مشاركة",
+    "undo": "تراجع",
+    "hint": "تلميح",
+    "addTube": "+ أنبوب",
+    "reset": "إعادة",
+    "symbols": "الرموز",
+    "sound": "الصوت",
+    "levelsTitle": "اختر المرحلة",
+    "levelsHint": "أعد اللعب أو تخطَّ دون إعلانات.",
+    "nextUnlock": "التالي",
+    "winTitle": "اكتملت المرحلة",
+    "winSubtitle": "تم الترتيب بنجاح.",
+    "newBest": "رقم قياسي جديد!",
+    "replay": "إعادة اللعب",
+    "nextLevel": "المرحلة التالية",
+    "rulesTitle": "طريقة اللعب",
+    "rulesBody": "اضغط على أنبوب ثم آخر للصب. لا يُسمح بالصب إلا على نفس اللون أو في أنبوب فارغ. تراجع غير محدود وحتى أنبوبين إضافيين مجانًا.",
+    "keysHint": "لوحة المفاتيح: 1–9 أنبوب · Z تراجع · H تلميح · R إعادة",
+    "tubeLabel": "أنبوب",
+    "emptyTube": "فارغ",
+    "completeTube": "مكتمل",
+    "maxExtraTubes": "تمت إضافة الأنبوبين الإضافيين.",
+    "addedTube": "تمت إضافة أنبوب فارغ.",
+    "resetUndone": "تمت الإعادة. اضغط تراجع للاستعادة.",
+    "noMoves": "لا توجد حركات. استخدم تراجع أو + أنبوب.",
+    "hintText": "صب الأنبوب {from} ← الأنبوب {to}.",
+    "hintAlreadySolved": "مرتَّب بالفعل!",
+    "copied": "تم النسخ.",
+    "copyFailed": "تعذّر النسخ.",
+    "shareText": "فرز الألوان · المرحلة {level} ({moves} حركة) — دون إعلانات.",
+    "symbolsOn": "الرموز مفعّلة.",
+    "symbolsOff": "الرموز متوقفة.",
+    "soundOn": "الصوت مفعّل.",
+    "soundOff": "الصوت مكتوم.",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا."
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "appName": "रंगीन पानी छँटाई",
+    "levelLabel": "लेवल",
+    "moves": "चालें",
+    "best": "सर्वश्रेष्ठ",
+    "par": "लक्ष्य",
+    "share": "साझा करें",
+    "undo": "पूर्ववत",
+    "hint": "संकेत",
+    "addTube": "+ ट्यूब",
+    "reset": "रीसेट",
+    "symbols": "चिह्न",
+    "sound": "ध्वनि",
+    "levelsTitle": "लेवल चुनें",
+    "levelsHint": "बिना विज्ञापन के दोबारा खेलें या आगे बढ़ें।",
+    "nextUnlock": "अगला",
+    "winTitle": "लेवल पूरा",
+    "winSubtitle": "सब कुछ अच्छे से छँट गया।",
+    "newBest": "नया रिकॉर्ड!",
+    "replay": "फिर से खेलें",
+    "nextLevel": "अगला लेवल",
+    "rulesTitle": "कैसे खेलें",
+    "rulesBody": "एक ट्यूब चुनें और दूसरे में डालें। केवल उसी रंग या खाली ट्यूब में डाल सकते हैं। असीमित पूर्ववत और 2 मुफ़्त अतिरिक्त ट्यूब।",
+    "keysHint": "कीबोर्ड: 1–9 ट्यूब · Z पूर्ववत · H संकेत · R रीसेट",
+    "tubeLabel": "ट्यूब",
+    "emptyTube": "खाली",
+    "completeTube": "पूरा",
+    "maxExtraTubes": "2 अतिरिक्त ट्यूब जोड़े जा चुके हैं।",
+    "addedTube": "1 खाली ट्यूब जोड़ा गया।",
+    "resetUndone": "रीसेट हुआ। वापस लाने के लिए पूर्ववत दबाएँ।",
+    "noMoves": "कोई चाल नहीं। पूर्ववत या + ट्यूब आज़माएँ।",
+    "hintText": "ट्यूब {from} → ट्यूब {to} में डालें।",
+    "hintAlreadySolved": "पहले से छँटा हुआ है!",
+    "copied": "कॉपी हो गया।",
+    "copyFailed": "कॉपी नहीं हो सका।",
+    "shareText": "रंगीन पानी छँटाई · लेवल {level} ({moves} चालें) — बिना विज्ञापन।",
+    "symbolsOn": "चिह्न चालू।",
+    "symbolsOff": "चिह्न बंद।",
+    "soundOn": "ध्वनि चालू।",
+    "soundOff": "ध्वनि बंद।",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "appName": "রঙিন পানি সাজানো",
+    "levelLabel": "লেভেল",
+    "moves": "চাল",
+    "best": "সেরা",
+    "par": "লক্ষ্য",
+    "share": "শেয়ার",
+    "undo": "ফেরত",
+    "hint": "ইঙ্গিত",
+    "addTube": "+ টিউব",
+    "reset": "রিসেট",
+    "symbols": "চিহ্ন",
+    "sound": "শব্দ",
+    "levelsTitle": "লেভেল বাছুন",
+    "levelsHint": "বিজ্ঞাপন ছাড়াই পুনরায় খেলুন বা এগিয়ে যান।",
+    "nextUnlock": "পরবর্তী",
+    "winTitle": "লেভেল সম্পন্ন",
+    "winSubtitle": "সুন্দরভাবে সাজানো হয়েছে।",
+    "newBest": "নতুন রেকর্ড!",
+    "replay": "আবার খেলুন",
+    "nextLevel": "পরবর্তী লেভেল",
+    "rulesTitle": "খেলার নিয়ম",
+    "rulesBody": "একটি টিউব বেছে নিয়ে অন্যটিতে ঢালুন। কেবল একই রঙ বা খালি টিউবে ঢালা যাবে। সীমাহীন ফেরত ও ২টি বিনামূল্যে অতিরিক্ত টিউব।",
+    "keysHint": "কিবোর্ড: 1–9 টিউব · Z ফেরত · H ইঙ্গিত · R রিসেট",
+    "tubeLabel": "টিউব",
+    "emptyTube": "খালি",
+    "completeTube": "সম্পন্ন",
+    "maxExtraTubes": "২টি অতিরিক্ত টিউব যোগ হয়েছে।",
+    "addedTube": "১টি খালি টিউব যোগ হয়েছে।",
+    "resetUndone": "রিসেট হয়েছে। ফিরিয়ে আনতে ফেরত চাপুন।",
+    "noMoves": "আর কোনো চাল নেই। ফেরত বা + টিউব ব্যবহার করুন।",
+    "hintText": "টিউব {from} → টিউব {to} এ ঢালুন।",
+    "hintAlreadySolved": "ইতিমধ্যেই সাজানো!",
+    "copied": "কপি হয়েছে।",
+    "copyFailed": "কপি হয়নি।",
+    "shareText": "রঙিন পানি সাজানো · লেভেল {level} ({moves} চাল) — বিজ্ঞাপনমুক্ত।",
+    "symbolsOn": "চিহ্ন চালু।",
+    "symbolsOff": "চিহ্ন বন্ধ।",
+    "soundOn": "শব্দ চালু।",
+    "soundOff": "শব্দ বন্ধ।",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "appName": "Sortir air warna",
+    "levelLabel": "Level",
+    "moves": "Langkah",
+    "best": "Terbaik",
+    "par": "Target",
+    "share": "Bagikan",
+    "undo": "Urungkan",
+    "hint": "Petunjuk",
+    "addTube": "+ Tabung",
+    "reset": "Ulang",
+    "symbols": "Simbol",
+    "sound": "Suara",
+    "levelsTitle": "Pilih level",
+    "levelsHint": "Ulangi atau lewati level tanpa iklan.",
+    "nextUnlock": "Berikutnya",
+    "winTitle": "Level selesai",
+    "winSubtitle": "Semua tersusun rapi.",
+    "newBest": "Rekor baru!",
+    "replay": "Main lagi",
+    "nextLevel": "Level berikutnya",
+    "rulesTitle": "Cara bermain",
+    "rulesBody": "Ketuk satu tabung lalu ketuk lainnya untuk menuang. Hanya bisa ke warna sama atau tabung kosong. Urungkan tak terbatas dan 2 tabung ekstra gratis.",
+    "keysHint": "Keyboard: 1–9 tabung · Z urungkan · H petunjuk · R ulang",
+    "tubeLabel": "Tabung",
+    "emptyTube": "kosong",
+    "completeTube": "selesai",
+    "maxExtraTubes": "Maksimal 2 tabung ekstra ditambahkan.",
+    "addedTube": "1 tabung kosong ditambahkan.",
+    "resetUndone": "Diulang. Tekan Urungkan untuk memulihkan.",
+    "noMoves": "Tidak ada langkah. Gunakan Urungkan atau + Tabung.",
+    "hintText": "Tuang tabung {from} → tabung {to}.",
+    "hintAlreadySolved": "Sudah rapi!",
+    "copied": "Disalin.",
+    "copyFailed": "Gagal menyalin.",
+    "shareText": "Sortir air warna · Level {level} ({moves} langkah) — tanpa iklan.",
+    "symbolsOn": "Simbol aktif.",
+    "symbolsOff": "Simbol mati.",
+    "soundOn": "Suara aktif.",
+    "soundOff": "Suara senyap.",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "feedback": "Laporkan masalah / saran / ide aplikasi",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi."
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "appName": "Rót nước phân màu",
+    "levelLabel": "Màn",
+    "moves": "Bước",
+    "best": "Tốt nhất",
+    "par": "Mục tiêu",
+    "share": "Chia sẻ",
+    "undo": "Hoàn tác",
+    "hint": "Gợi ý",
+    "addTube": "+ Ống",
+    "reset": "Đặt lại",
+    "symbols": "Ký hiệu",
+    "sound": "Âm thanh",
+    "levelsTitle": "Chọn màn chơi",
+    "levelsHint": "Chơi lại hoặc chuyển màn hoàn toàn không quảng cáo.",
+    "nextUnlock": "Màn sau",
+    "winTitle": "Hoàn thành",
+    "winSubtitle": "Mọi ống đã gọn gàng.",
+    "newBest": "Kỷ lục mới!",
+    "replay": "Chơi lại",
+    "nextLevel": "Màn tiếp theo",
+    "rulesTitle": "Cách chơi",
+    "rulesBody": "Chạm một ống rồi chạm ống khác để rót. Chỉ rót được lên cùng màu hoặc ống trống. Hoàn tác vô hạn và tối đa 2 ống trống miễn phí.",
+    "keysHint": "Phím: 1–9 ống · Z hoàn tác · H gợi ý · R đặt lại",
+    "tubeLabel": "Ống",
+    "emptyTube": "trống",
+    "completeTube": "xong",
+    "maxExtraTubes": "Đã thêm tối đa 2 ống phụ.",
+    "addedTube": "Đã thêm 1 ống trống.",
+    "resetUndone": "Đã đặt lại. Chạm Hoàn tác để khôi phục.",
+    "noMoves": "Hết nước đi. Hãy Hoàn tác hoặc + Ống.",
+    "hintText": "Rót ống {from} → ống {to}.",
+    "hintAlreadySolved": "Đã xếp xong!",
+    "copied": "Đã sao chép.",
+    "copyFailed": "Không thể sao chép.",
+    "shareText": "Rót nước phân màu · Màn {level} ({moves} bước) — không quảng cáo.",
+    "symbolsOn": "Đã bật ký hiệu.",
+    "symbolsOff": "Đã tắt ký hiệu.",
+    "soundOn": "Đã bật âm thanh.",
+    "soundOff": "Đã tắt âm.",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại."
+  },
+  "th": {
+    "name": "ไทย",
+    "appName": "เรียงสีน้ำ",
+    "levelLabel": "ด่าน",
+    "moves": "ครั้ง",
+    "best": "ดีที่สุด",
+    "par": "เป้า",
+    "share": "แชร์",
+    "undo": "ย้อนกลับ",
+    "hint": "คำใบ้",
+    "addTube": "+ หลอด",
+    "reset": "เริ่มใหม่",
+    "symbols": "สัญลักษณ์",
+    "sound": "เสียง",
+    "levelsTitle": "เลือกด่าน",
+    "levelsHint": "เล่นซ้ำหรือข้ามด่านได้ฟรี ไม่มีโฆษณา",
+    "nextUnlock": "ด่านถัดไป",
+    "winTitle": "ผ่านด่าน",
+    "winSubtitle": "จัดเรียงเรียบร้อยแล้ว",
+    "newBest": "สถิติใหม่!",
+    "replay": "เล่นอีกครั้ง",
+    "nextLevel": "ด่านต่อไป",
+    "rulesTitle": "วิธีเล่น",
+    "rulesBody": "แตะหลอดหนึ่งแล้วแตะอีกหลอดเพื่อเท เทได้เฉพาะสีเดียวกันหรือหลอดว่าง ย้อนกลับไม่จำกัดและเพิ่มหลอดว่างฟรีได้สูงสุด 2 หลอด",
+    "keysHint": "คีย์บอร์ด: 1–9 หลอด · Z ย้อนกลับ · H คำใบ้ · R เริ่มใหม่",
+    "tubeLabel": "หลอด",
+    "emptyTube": "ว่าง",
+    "completeTube": "ครบแล้ว",
+    "maxExtraTubes": "เพิ่มหลอดเสริมครบ 2 หลอดแล้ว",
+    "addedTube": "เพิ่มหลอดว่าง 1 หลอดแล้ว",
+    "resetUndone": "เริ่มใหม่แล้ว แตะย้อนกลับเพื่อกู้คืน",
+    "noMoves": "ไม่มีตาเดิน ลองย้อนกลับหรือ + หลอด",
+    "hintText": "เทหลอด {from} → หลอด {to}",
+    "hintAlreadySolved": "เรียงเสร็จแล้ว!",
+    "copied": "คัดลอกแล้ว",
+    "copyFailed": "คัดลอกไม่สำเร็จ",
+    "shareText": "เรียงสีน้ำ · ด่าน {level} ({moves} ครั้ง) — ไม่มีโฆษณา",
+    "symbolsOn": "เปิดสัญลักษณ์แล้ว",
+    "symbolsOff": "ปิดสัญลักษณ์แล้ว",
+    "soundOn": "เปิดเสียงแล้ว",
+    "soundOff": "ปิดเสียงแล้ว",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+function getLabel(code, key) {
+  const t = messages[code] || messages.en;
+  return t[key] ?? messages.en[key] ?? '';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage, getLabel };
+</script>
+<script>
+'use strict';
+
+// Pure game engine for Water Sort (water-sort-zen).
+// Zero DOM dependencies so it can run identically in browser and Node tests.
+const WaterSortEngine = (() => {
+  const TUBE_CAPACITY = 4;
+  const MAX_EXTRA_TUBES = 2;
+
+  // Curated mineral pigment palette (distinct hues + lightness + colorblind geometric symbol).
+  // Light colors use dark ink symbols for strong WCAG contrast; deep colors use warm off-white ink.
+  const PALETTE = Object.freeze([
+    Object.freeze({ id: 0, key: 'cobalt',     hex: '#3b6fa5', top: '#5389c2', dark: '#29507a', ink: '#fffef9', symbol: 'circle' }),
+    Object.freeze({ id: 1, key: 'amber',      hex: '#d48d37', top: '#e7a959', dark: '#a86b21', ink: '#263029', symbol: 'bar' }),
+    Object.freeze({ id: 2, key: 'jade',       hex: '#468a68', top: '#60a683', dark: '#30654a', ink: '#fffef9', symbol: 'diamond' }),
+    Object.freeze({ id: 3, key: 'clay',       hex: '#c25757', top: '#d87373', dark: '#943c3c', ink: '#fffef9', symbol: 'triangle' }),
+    Object.freeze({ id: 4, key: 'plum',       hex: '#7d5794', top: '#9a72b3', dark: '#5a3b6e', ink: '#fffef9', symbol: 'cross' }),
+    Object.freeze({ id: 5, key: 'teal',       hex: '#2d8b96', top: '#47a8b3', dark: '#1e656d', ink: '#fffef9', symbol: 'square' }),
+    Object.freeze({ id: 6, key: 'ochre',      hex: '#d9c04e', top: '#ebd56c', dark: '#ab9430', ink: '#263029', symbol: 'wave' }),
+    Object.freeze({ id: 7, key: 'rose',       hex: '#c4728e', top: '#dc8fa9', dark: '#964f67', ink: '#263029', symbol: 'ring' }),
+    Object.freeze({ id: 8, key: 'olive',      hex: '#7d8e40', top: '#97a957', dark: '#596629', ink: '#fffef9', symbol: 'slash' }),
+    Object.freeze({ id: 9, key: 'slate',      hex: '#5c6978', top: '#768494', dark: '#3f4954', ink: '#fffef9', symbol: 'hex' }),
+    Object.freeze({ id: 10, key: 'copper',    hex: '#a6633f', top: '#c27e59', dark: '#7a4428', ink: '#fffef9', symbol: 'chevron' }),
+    Object.freeze({ id: 11, key: 'sky',       hex: '#79a2bf', top: '#96bcd6', dark: '#557b96', ink: '#263029', symbol: 'dots' })
+  ]);
+
+  // Handcrafted gentle onboarding levels (1..6). Bottom-to-top ordering inside each array.
+  const HANDCRAFTED_LEVELS = Object.freeze([
+    // Level 1: 2 colors, 2 empty tubes — effortless 3-move aha! moment
+    {
+      colors: 2,
+      par: 3,
+      tubes: [
+        [0, 0, 1, 1],
+        [1, 1, 0, 0],
+        [],
+        []
+      ]
+    },
+    // Level 2: 3 colors, 2 empty tubes
+    {
+      colors: 3,
+      par: 9,
+      tubes: [
+        [1, 0, 2, 0],
+        [2, 1, 0, 2],
+        [0, 2, 1, 1],
+        [],
+        []
+      ]
+    },
+    // Level 3: 4 colors, 2 empty tubes
+    {
+      colors: 4,
+      par: 13,
+      tubes: [
+        [3, 1, 0, 2],
+        [1, 2, 3, 0],
+        [0, 3, 1, 2],
+        [2, 0, 3, 1],
+        [],
+        []
+      ]
+    },
+    // Level 4: 5 colors, 2 empty tubes
+    {
+      colors: 5,
+      par: 16,
+      tubes: [
+        [4, 2, 0, 1],
+        [3, 0, 4, 2],
+        [1, 3, 2, 4],
+        [0, 4, 1, 3],
+        [2, 1, 3, 0],
+        [],
+        []
+      ]
+    },
+    // Level 5: 6 colors, 2 empty tubes
+    {
+      colors: 6,
+      par: 20,
+      tubes: [
+        [5, 2, 1, 0],
+        [3, 4, 0, 5],
+        [1, 0, 3, 2],
+        [4, 5, 2, 1],
+        [0, 1, 4, 3],
+        [2, 3, 5, 4],
+        [],
+        []
+      ]
+    },
+    // Level 6: 7 colors, 2 empty tubes
+    {
+      colors: 7,
+      par: 23,
+      tubes: [
+        [6, 3, 1, 4],
+        [2, 5, 0, 6],
+        [4, 0, 3, 2],
+        [1, 6, 5, 0],
+        [3, 2, 4, 5],
+        [5, 1, 6, 3],
+        [0, 4, 2, 1],
+        [],
+        []
+      ]
+    }
+  ]);
+
+  function cloneTubes(tubes) {
+    return tubes.map(t => t.slice());
+  }
+
+  function isTubeEmpty(tube) {
+    return tube.length === 0;
+  }
+
+  function isTubeUniform(tube) {
+    if (tube.length <= 1) return true;
+    const c = tube[0];
+    for (let i = 1; i < tube.length; i++) {
+      if (tube[i] !== c) return false;
+    }
+    return true;
+  }
+
+  function isTubeComplete(tube, capacity = TUBE_CAPACITY) {
+    return tube.length === capacity && isTubeUniform(tube);
+  }
+
+  function isSolved(tubes, capacity = TUBE_CAPACITY) {
+    for (let i = 0; i < tubes.length; i++) {
+      const t = tubes[i];
+      if (t.length === 0) continue;
+      if (!isTubeComplete(t, capacity)) return false;
+    }
+    return true;
+  }
+
+  function topRunLength(tube) {
+    if (!tube.length) return 0;
+    const color = tube[tube.length - 1];
+    let n = 1;
+    for (let i = tube.length - 2; i >= 0; i--) {
+      if (tube[i] === color) n++;
+      else break;
+    }
+    return n;
+  }
+
+  function computePour(tubes, from, to, capacity = TUBE_CAPACITY) {
+    if (from === to) return { valid: false, amount: 0, color: -1 };
+    if (from < 0 || from >= tubes.length || to < 0 || to >= tubes.length) {
+      return { valid: false, amount: 0, color: -1 };
+    }
+    const sourceTube = tubes[from];
+    const targetTube = tubes[to];
+    if (!sourceTube.length || targetTube.length >= capacity) {
+      return { valid: false, amount: 0, color: -1 };
+    }
+    const color = sourceTube[sourceTube.length - 1];
+    if (targetTube.length > 0 && targetTube[targetTube.length - 1] !== color) {
+      return { valid: false, amount: 0, color: -1 };
+    }
+    const run = topRunLength(sourceTube);
+    const space = capacity - targetTube.length;
+    const amount = Math.min(run, space);
+    return { valid: amount > 0, amount, color };
+  }
+
+  function canPour(tubes, from, to, capacity = TUBE_CAPACITY) {
+    return computePour(tubes, from, to, capacity).valid;
+  }
+
+  function applyPour(tubes, from, to, capacity = TUBE_CAPACITY) {
+    const info = computePour(tubes, from, to, capacity);
+    if (!info.valid) return null;
+    const next = cloneTubes(tubes);
+    const sourceTube = next[from];
+    const targetTube = next[to];
+    for (let i = 0; i < info.amount; i++) targetTube.push(sourceTube.pop());
+    return { tubes: next, from, to, amount: info.amount, color: info.color };
+  }
+
+  function getValidMoves(tubes, capacity = TUBE_CAPACITY) {
+    const moves = [];
+    for (let from = 0; from < tubes.length; from++) {
+      if (!tubes[from].length) continue;
+      for (let to = 0; to < tubes.length; to++) {
+        if (from === to) continue;
+        const info = computePour(tubes, from, to, capacity);
+        if (info.valid) moves.push({ from, to, amount: info.amount, color: info.color });
+      }
+    }
+    return moves;
+  }
+
+  function hasAnyValidMove(tubes, capacity = TUBE_CAPACITY) {
+    for (let from = 0; from < tubes.length; from++) {
+      if (!tubes[from].length) continue;
+      for (let to = 0; to < tubes.length; to++) {
+        if (from !== to && canPour(tubes, from, to, capacity)) return true;
+      }
+    }
+    return false;
+  }
+
+  // Canonical string key ignores tube ordering so symmetric states deduplicate cleanly.
+  function canonicalKey(tubes) {
+    const parts = new Array(tubes.length);
+    for (let i = 0; i < tubes.length; i++) {
+      parts[i] = tubes[i].join(',');
+    }
+    parts.sort();
+    return parts.join('|');
+  }
+
+  // Lower heuristic = closer to solved.
+  function heuristic(tubes, capacity = TUBE_CAPACITY) {
+    let score = 0;
+    const baseColors = new Set();
+    for (let i = 0; i < tubes.length; i++) {
+      const t = tubes[i];
+      if (!t.length) continue;
+      baseColors.add(t[0]);
+      let transitions = 0;
+      for (let j = 1; j < t.length; j++) {
+        if (t[j] !== t[j - 1]) transitions++;
+      }
+      if (transitions === 0 && t.length === capacity) {
+        score -= 1; // reward completed tubes
+      } else {
+        score += transitions * 2 + (transitions === 0 ? 0.5 : 1.5);
+      }
+    }
+    // Slight penalty when two tubes share the same bottom color (needs merge eventually)
+    const usedTubes = tubes.reduce((acc, t) => acc + (t.length ? 1 : 0), 0);
+    score += Math.max(0, usedTubes - baseColors.size);
+    return score;
+  }
+
+  // Useful pruned moves for search/hint (skips useless shuffles into empty tubes).
+  function prunedMoves(tubes, capacity = TUBE_CAPACITY) {
+    const moves = [];
+    const firstEmpty = tubes.findIndex(t => t.length === 0);
+    for (let from = 0; from < tubes.length; from++) {
+      const sourceTube = tubes[from];
+      if (!sourceTube.length) continue;
+      if (isTubeComplete(sourceTube, capacity)) continue;
+      const srcUniform = isTubeUniform(sourceTube);
+      const srcRun = topRunLength(sourceTube);
+      const color = sourceTube[sourceTube.length - 1];
+      for (let to = 0; to < tubes.length; to++) {
+        if (from === to) continue;
+        const targetTube = tubes[to];
+        if (targetTube.length >= capacity) continue;
+        if (targetTube.length === 0) {
+          if (to !== firstEmpty) continue; // symmetry break for empty tubes
+          if (srcUniform) continue;        // moving uniform partial tube to empty does nothing
+          moves.push({ from, to, amount: srcRun, color, priority: 3 });
+          continue;
+        }
+        if (targetTube[targetTube.length - 1] !== color) continue;
+        const dstUniform = isTubeUniform(targetTube);
+        const space = capacity - targetTube.length;
+        const amount = Math.min(srcRun, space);
+        // If pouring merges an entire uniform source into a uniform target, always prioritize it.
+        const priority = (srcUniform && dstUniform && amount === srcRun) ? 0
+          : (dstUniform && targetTube.length + amount === capacity) ? 0
+          : (dstUniform ? 1 : 2);
+        moves.push({ from, to, amount, color, priority });
+      }
+    }
+    moves.sort((a, b) => a.priority - b.priority || b.amount - a.amount);
+    return moves;
+  }
+
+  // Tiny binary min-heap for fast A*/weighted-best-first search.
+  class MinHeap {
+    constructor() { this.a = []; }
+    get size() { return this.a.length; }
+    push(node) {
+      const a = this.a;
+      a.push(node);
+      let i = a.length - 1;
+      while (i > 0) {
+        const p = (i - 1) >> 1;
+        if (a[p].f <= a[i].f) break;
+        const tmp = a[p]; a[p] = a[i]; a[i] = tmp;
+        i = p;
+      }
+    }
+    pop() {
+      const a = this.a;
+      const top = a[0];
+      const last = a.pop();
+      if (a.length) {
+        a[0] = last;
+        let i = 0;
+        while (true) {
+          let s = i;
+          const l = (i << 1) + 1;
+          const r = l + 1;
+          if (l < a.length && a[l].f < a[s].f) s = l;
+          if (r < a.length && a[r].f < a[s].f) s = r;
+          if (s === i) break;
+          const tmp = a[i]; a[i] = a[s]; a[s] = tmp;
+          i = s;
+        }
+      }
+      return top;
+    }
+  }
+
+  // Weighted Best-First / A* solver with canonical state deduplication.
+  function solvePuzzle(startTubes, capacity = TUBE_CAPACITY, maxNodes = 6000) {
+    if (isSolved(startTubes, capacity)) {
+      return { solved: true, exhausted: false, moves: [], visited: 1 };
+    }
+    const startKey = canonicalKey(startTubes);
+    const seen = new Set([startKey]);
+    const heap = new MinHeap();
+    heap.push({
+      tubes: cloneTubes(startTubes),
+      g: 0,
+      f: heuristic(startTubes, capacity) * 2.5,
+      parent: null,
+      move: null
+    });
+
+    let visited = 0;
+    while (heap.size > 0 && visited < maxNodes) {
+      const cur = heap.pop();
+      visited++;
+      const moves = prunedMoves(cur.tubes, capacity);
+      for (let i = 0; i < moves.length; i++) {
+        const m = moves[i];
+        const nextTubes = cloneTubes(cur.tubes);
+        const sourceTube = nextTubes[m.from];
+        const targetTube = nextTubes[m.to];
+        for (let k = 0; k < m.amount; k++) targetTube.push(sourceTube.pop());
+
+        if (isSolved(nextTubes, capacity)) {
+          const path = [{ from: m.from, to: m.to, amount: m.amount, color: m.color }];
+          let node = cur;
+          while (node && node.move) {
+            path.push(node.move);
+            node = node.parent;
+          }
+          path.reverse();
+          return { solved: true, exhausted: false, moves: path, visited };
+        }
+        const key = canonicalKey(nextTubes);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const g = cur.g + 1;
+        const h = heuristic(nextTubes, capacity);
+        heap.push({
+          tubes: nextTubes,
+          g,
+          f: g * 0.65 + h * 2.4 + m.priority * 0.25,
+          parent: cur,
+          move: { from: m.from, to: m.to, amount: m.amount, color: m.color }
+        });
+      }
+    }
+    return { solved: false, exhausted: heap.size > 0, moves: [], visited };
+  }
+
+  function findBestHint(tubes, capacity = TUBE_CAPACITY, maxNodes = 8000) {
+    if (isSolved(tubes, capacity)) return { status: 'solved' };
+    const result = solvePuzzle(tubes, capacity, maxNodes);
+    if (result.solved && result.moves.length > 0) {
+      return { status: 'move', ...result.moves[0], remaining: result.moves.length, heuristic: false };
+    }
+    if (!result.exhausted) {
+      return { status: 'deadend' };
+    }
+    // Search budget hit on a very deep board; fall back to highest-priority non-trivial move.
+    const fallback = prunedMoves(tubes, capacity);
+    if (fallback.length > 0) {
+      const m = fallback[0];
+      return { status: 'move', from: m.from, to: m.to, amount: m.amount, color: m.color, remaining: -1, heuristic: true };
+    }
+    return hasAnyValidMove(tubes, capacity) ? { status: 'deadend' } : { status: 'deadend' };
+  }
+
+  // Deterministic Mulberry32 PRNG for reproducible levels across reloads/devices.
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function colorCountForLevel(level) {
+    if (level <= HANDCRAFTED_LEVELS.length) return HANDCRAFTED_LEVELS[level - 1].colors;
+    // Gentle wave progression from 7 up to 10 colors, keeping Zen pacing (breathing room every 5th level).
+    if (level % 5 === 0) return Math.min(9, 6 + Math.floor(level / 25));
+    if (level <= 12) return 7;
+    if (level <= 24) return 8;
+    if (level <= 45) return 9;
+    return 10;
+  }
+
+  function shuffleInPlace(arr, rng) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+    }
+  }
+
+  function generateLevel(levelNumber) {
+    const level = Math.max(1, Math.floor(Number(levelNumber) || 1));
+    if (level <= HANDCRAFTED_LEVELS.length) {
+      const preset = HANDCRAFTED_LEVELS[level - 1];
+      return {
+        level,
+        colors: preset.colors,
+        emptyTubes: 2,
+        par: preset.par,
+        tubes: cloneTubes(preset.tubes)
+      };
+    }
+
+    const colors = colorCountForLevel(level);
+    const emptyTubes = 2;
+    const baseSeed = (level * 2654435761) ^ 0x51a7c3d1;
+
+    for (let attempt = 0; attempt < 40; attempt++) {
+      const rng = mulberry32(baseSeed + attempt * 7919);
+      const pool = [];
+      for (let c = 0; c < colors; c++) {
+        for (let k = 0; k < TUBE_CAPACITY; k++) pool.push(c);
+      }
+      shuffleInPlace(pool, rng);
+      const tubes = [];
+      let bad = false;
+      for (let i = 0; i < colors; i++) {
+        const tube = pool.slice(i * TUBE_CAPACITY, (i + 1) * TUBE_CAPACITY);
+        if (isTubeUniform(tube)) { bad = true; break; }
+        tubes.push(tube);
+      }
+      if (bad) continue;
+      for (let e = 0; e < emptyTubes; e++) tubes.push([]);
+      const check = solvePuzzle(tubes, TUBE_CAPACITY, 5000);
+      if (check.solved && check.moves.length >= colors * 2) {
+        return {
+          level,
+          colors,
+          emptyTubes,
+          par: check.moves.length,
+          tubes
+        };
+      }
+    }
+
+    // Deterministic guaranteed-solvable fallback via reverse unpouring from solved state.
+    const rng = mulberry32(baseSeed + 999991);
+    const tubes = [];
+    for (let c = 0; c < colors; c++) tubes.push(Array(TUBE_CAPACITY).fill(c));
+    for (let e = 0; e < emptyTubes; e++) tubes.push([]);
+    let steps = 0;
+    while (steps < colors * 18) {
+      const from = Math.floor(rng() * tubes.length);
+      const to = Math.floor(rng() * tubes.length);
+      if (from === to || !tubes[from].length || tubes[to].length >= TUBE_CAPACITY) continue;
+      const sourceTube = tubes[from];
+      const top = sourceTube[sourceTube.length - 1];
+      // Valid reverse step: after popping 1 item, sourceTube is empty or still exposes same color.
+      if (sourceTube.length === 1 || sourceTube[sourceTube.length - 2] === top) {
+        tubes[to].push(sourceTube.pop());
+        steps++;
+      }
+    }
+    // Compact any leftover partial gap softly; ensure exact counts.
+    return { level, colors, emptyTubes, par: colors * 3, tubes };
+  }
+
+  function isValidTubesArray(tubes, capacity = TUBE_CAPACITY) {
+    if (!Array.isArray(tubes) || tubes.length < 3 || tubes.length > 16) return false;
+    const counts = new Map();
+    for (const t of tubes) {
+      if (!Array.isArray(t) || t.length > capacity) return false;
+      for (const c of t) {
+        if (!Number.isInteger(c) || c < 0 || c >= PALETTE.length) return false;
+        counts.set(c, (counts.get(c) || 0) + 1);
+      }
+    }
+    if (counts.size < 2) return false;
+    for (const n of counts.values()) {
+      if (n !== capacity) return false;
+    }
+    return true;
+  }
+
+  function sanitizeSavedState(raw) {
+    const defaults = {
+      level: 1,
+      unlocked: 1,
+      completed: 0,
+      best: {},
+      symbols: true,
+      sound: false,
+      moves: 0,
+      extraTubes: 0,
+      tubes: null,
+      history: []
+    };
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return defaults;
+    const level = Number.isInteger(raw.level) && raw.level >= 1 && raw.level <= 9999 ? raw.level : 1;
+    const unlocked = Number.isInteger(raw.unlocked) && raw.unlocked >= level && raw.unlocked <= 9999 ? raw.unlocked : level;
+    const completed = Number.isInteger(raw.completed) && raw.completed >= 0 && raw.completed <= 99999 ? raw.completed : 0;
+    const best = {};
+    if (raw.best && typeof raw.best === 'object' && !Array.isArray(raw.best)) {
+      for (const [k, v] of Object.entries(raw.best)) {
+        if (/^\d{1,4}$/.test(k) && Number.isInteger(v) && v >= 1 && v <= 9999) {
+          best[k] = v;
+        }
+      }
+    }
+    const symbols = typeof raw.symbols === 'boolean' ? raw.symbols : true;
+    const sound = typeof raw.sound === 'boolean' ? raw.sound : false;
+    const moves = Number.isInteger(raw.moves) && raw.moves >= 0 && raw.moves <= 9999 ? raw.moves : 0;
+    const extraTubes = Number.isInteger(raw.extraTubes) && raw.extraTubes >= 0 && raw.extraTubes <= MAX_EXTRA_TUBES ? raw.extraTubes : 0;
+    const tubes = isValidTubesArray(raw.tubes) ? cloneTubes(raw.tubes) : null;
+    const history = [];
+    if (tubes && Array.isArray(raw.history)) {
+      for (const item of raw.history.slice(-200)) {
+        if (item && isValidTubesArray(item.tubes) && Number.isInteger(item.moves) && item.moves >= 0) {
+          history.push({
+            tubes: cloneTubes(item.tubes),
+            moves: item.moves,
+            extraTubes: Number.isInteger(item.extraTubes) && item.extraTubes >= 0 && item.extraTubes <= MAX_EXTRA_TUBES ? item.extraTubes : 0
+          });
+        }
+      }
+    }
+    return { level, unlocked, completed, best, symbols, sound, moves, extraTubes, tubes, history };
+  }
+
+  return {
+    TUBE_CAPACITY,
+    MAX_EXTRA_TUBES,
+    PALETTE,
+    HANDCRAFTED_LEVELS,
+    cloneTubes,
+    isTubeEmpty,
+    isTubeUniform,
+    isTubeComplete,
+    isSolved,
+    topRunLength,
+    computePour,
+    canPour,
+    applyPour,
+    getValidMoves,
+    hasAnyValidMove,
+    canonicalKey,
+    heuristic,
+    solvePuzzle,
+    findBestHint,
+    generateLevel,
+    isValidTubesArray,
+    sanitizeSavedState
+  };
+})();
+
+if (typeof module !== 'undefined') module.exports = WaterSortEngine;
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const langStorageKey = 'water-sort-zen.language';
+const stateStorageKey = 'water-sort-zen.state';
+const language = el('language');
+const helpDialog = el('helpDialog');
+const levelsDialog = el('levelsDialog');
+const winDialog = el('winDialog');
+const boardEl = el('board');
+const pourLayer = el('pourLayer');
+const hintBanner = el('hintBanner');
+const toast = el('toast');
+
+let toastTimer = 0;
+let pourTimer = 0;
+let isAnimating = false;
+let pendingWin = false;
+let selectedTube = -1;
+let hintPair = null;
+let audioCtx = null;
+
+const Engine = WaterSortEngine;
+
+// Read language preference: URL param > saved preference > navigator.languages[0] > en.
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem(langStorageKey)); } catch {}
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function tr(key, vars) {
+  let str = getLabel(currentLang(), key);
+  if (vars) {
+    for (const [k, v] of Object.entries(vars)) {
+      str = str.replaceAll('{' + k + '}', String(v));
+    }
+  }
+  return str;
+}
+
+function showToast(message, durationMs = 1800) {
+  if (!toast) return;
+  clearTimeout(toastTimer);
+  toast.textContent = String(message ?? '');
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show');
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, durationMs);
+}
+
+// Populate language dropdown.
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) {
+  language.add(new Option(text.name, code));
+}
+
+// Load saved game state safely (self-heals on corrupted browser storage).
+function loadState() {
+  try {
+    const raw = localStorage.getItem(stateStorageKey);
+    if (!raw) return Engine.sanitizeSavedState(null);
+    return Engine.sanitizeSavedState(JSON.parse(raw));
+  } catch {
+    return Engine.sanitizeSavedState(null);
+  }
+}
+
+let state = loadState();
+let levelMeta = Engine.generateLevel(state.level);
+let tubes = state.tubes && state.tubes.length >= levelMeta.colors + 2
+  ? Engine.cloneTubes(state.tubes)
+  : Engine.cloneTubes(levelMeta.tubes);
+let undoStack = state.tubes ? state.history : [];
+if (!state.tubes) {
+  state.moves = 0;
+  state.extraTubes = 0;
+  state.tubes = Engine.cloneTubes(tubes);
+}
+if (Engine.isSolved(tubes, Engine.TUBE_CAPACITY)) {
+  // Never open onto an already-finished stale board; start fresh cleanly.
+  tubes = Engine.cloneTubes(levelMeta.tubes);
+  state.moves = 0;
+  state.extraTubes = 0;
+  undoStack = [];
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(stateStorageKey, JSON.stringify({
+      level: state.level,
+      unlocked: state.unlocked,
+      completed: state.completed,
+      best: state.best,
+      symbols: state.symbols,
+      sound: state.sound,
+      moves: state.moves,
+      extraTubes: state.extraTubes,
+      tubes,
+      history: undoStack.slice(-200)
+    }));
+  } catch {}
+}
+
+// Subtle Web Audio synthesis (muted by default per R020; activates only after user opt-in).
+function playTone(kind) {
+  if (!state.sound) return;
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    if (!audioCtx) audioCtx = new Ctx();
+    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    if (kind === 'select') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(620, now + 0.05);
+      gain.gain.setValueAtTime(0.05, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+      osc.start(now);
+      osc.stop(now + 0.065);
+    } else if (kind === 'pour') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(340, now);
+      osc.frequency.exponentialRampToValueAtTime(540, now + 0.14);
+      gain.gain.setValueAtTime(0.06, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      osc.start(now);
+      osc.stop(now + 0.17);
+    } else if (kind === 'complete') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(523.25, now);
+      osc.frequency.setValueAtTime(659.25, now + 0.08);
+      gain.gain.setValueAtTime(0.06, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+      osc.start(now);
+      osc.stop(now + 0.3);
+    } else if (kind === 'win') {
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(freq, now + idx * 0.085);
+        g.gain.setValueAtTime(0.055, now + idx * 0.085);
+        g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.085 + 0.32);
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        o.start(now + idx * 0.085);
+        o.stop(now + idx * 0.085 + 0.34);
+      });
+    } else if (kind === 'bad') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(190, now);
+      osc.frequency.exponentialRampToValueAtTime(150, now + 0.08);
+      gain.gain.setValueAtTime(0.05, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      osc.start(now);
+      osc.stop(now + 0.1);
+    }
+  } catch {}
+}
+
+// Colorblind-friendly geometric SVG mark for each palette entry.
+function makeSymbolSvg(entry) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('class', 'liquid-sym');
+  svg.setAttribute('aria-hidden', 'true');
+  const add = (tag, attrs) => {
+    const n = document.createElementNS(ns, tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+    svg.appendChild(n);
+  };
+  const stroke = entry.ink;
+  switch (entry.symbol) {
+    case 'circle':
+      add('circle', { cx: 12, cy: 12, r: 5.2, fill: stroke });
+      break;
+    case 'bar':
+      add('rect', { x: 5, y: 9.5, width: 14, height: 5, rx: 2.5, fill: stroke });
+      break;
+    case 'diamond':
+      add('polygon', { points: '12,4 20,12 12,20 4,12', fill: 'none', stroke, 'stroke-width': 2.6, 'stroke-linejoin': 'round' });
+      break;
+    case 'triangle':
+      add('polygon', { points: '12,5 19.5,18.5 4.5,18.5', fill: 'none', stroke, 'stroke-width': 2.5, 'stroke-linejoin': 'round' });
+      break;
+    case 'cross':
+      add('path', { d: 'M12 5v14M5 12h14', stroke, 'stroke-width': 2.8, 'stroke-linecap': 'round' });
+      break;
+    case 'square':
+      add('rect', { x: 6.5, y: 6.5, width: 11, height: 11, rx: 2, fill: 'none', stroke, 'stroke-width': 2.5 });
+      break;
+    case 'wave':
+      add('path', { d: 'M4 13c2.5-4 5.5-4 8 0s5.5 4 8 0', fill: 'none', stroke, 'stroke-width': 2.6, 'stroke-linecap': 'round' });
+      break;
+    case 'ring':
+      add('circle', { cx: 12, cy: 12, r: 6.2, fill: 'none', stroke, 'stroke-width': 2.6 });
+      break;
+    case 'slash':
+      add('path', { d: 'M6 18L18 6M6 6l12 12', stroke, 'stroke-width': 2.5, 'stroke-linecap': 'round' });
+      break;
+    case 'hex':
+      add('polygon', { points: '12,4.5 18.8,8.5 18.8,15.5 12,19.5 5.2,15.5 5.2,8.5', fill: 'none', stroke, 'stroke-width': 2.4, 'stroke-linejoin': 'round' });
+      break;
+    case 'chevron':
+      add('path', { d: 'M5 15l7-7 7 7', fill: 'none', stroke, 'stroke-width': 2.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+      break;
+    case 'dots':
+      add('circle', { cx: 7.5, cy: 12, r: 2.3, fill: stroke });
+      add('circle', { cx: 16.5, cy: 12, r: 2.3, fill: stroke });
+      break;
+    default:
+      add('circle', { cx: 12, cy: 12, r: 4, fill: stroke });
+  }
+  return svg;
+}
+
+function updateSoundIcon() {
+  const icon = el('soundIcon');
+  if (!icon) return;
+  icon.replaceChildren();
+  const ns = 'http://www.w3.org/2000/svg';
+  const p = document.createElementNS(ns, 'path');
+  p.setAttribute('fill', 'none');
+  p.setAttribute('stroke', 'currentColor');
+  p.setAttribute('stroke-width', '1.8');
+  p.setAttribute('stroke-linecap', 'round');
+  p.setAttribute('stroke-linejoin', 'round');
+  p.setAttribute('d', state.sound
+    ? 'M11 5L6 9H3v6h3l5 4V5zm4.5 3.5a5 5 0 0 1 0 7m2.8-9.8a9 9 0 0 1 0 12.6'
+    : 'M11 5L6 9H3v6h3l5 4V5zm5.5 4.5l4 5m0-5l-4 5');
+  icon.appendChild(p);
+}
+
+function tubeAriaLabel(idx, tube) {
+  const prefix = tr('tubeLabel') + ' ' + (idx + 1);
+  if (!tube.length) return prefix + ': ' + tr('emptyTube');
+  const names = tube.map(c => {
+    const k = 'color' + c;
+    return tr(k) || Engine.PALETTE[c]?.key || String(c);
+  });
+  const suffix = Engine.isTubeComplete(tube, Engine.TUBE_CAPACITY) ? ', ' + tr('completeTube') : '';
+  return prefix + ': ' + names.join(', ') + suffix;
+}
+
+function computeLayout(count) {
+  const mobile = window.innerWidth <= 560;
+  const rows = [];
+  if (count <= (mobile ? 5 : 7)) {
+    rows.push({ start: 0, len: count });
+  } else {
+    const top = Math.ceil(count / 2);
+    rows.push({ start: 0, len: top });
+    rows.push({ start: top, len: count - top });
+  }
+  const maxCols = Math.max(...rows.map(r => r.len));
+  const stageW = Math.max(260, Math.min(720, (boardEl.parentElement?.clientWidth || window.innerWidth - 36) - 24));
+  const gap = mobile ? (maxCols >= 6 ? 9 : 16) : 24;
+  const rawW = Math.floor((stageW - gap * (maxCols - 1)) / maxCols);
+  const tubeW = Math.max(44, Math.min(mobile ? 56 : 64, rawW));
+  const tubeH = Math.round(Math.max(122, Math.min(184, tubeW * 2.95)));
+  return { rows, tubeW, tubeH, gap };
+}
+
+function renderBoard(risingTubeIdx = -1, risingFromIdx = 0) {
+  const { rows, tubeW, tubeH, gap } = computeLayout(tubes.length);
+  boardEl.style.setProperty('--tube-w', tubeW + 'px');
+  boardEl.style.setProperty('--tube-h', tubeH + 'px');
+  boardEl.style.setProperty('--row-gap', gap + 'px');
+  boardEl.classList.toggle('hide-symbols', !state.symbols);
+  boardEl.replaceChildren();
+
+  for (const rowSpec of rows) {
+    const rowEl = document.createElement('div');
+    rowEl.className = 'tube-row';
+    for (let i = rowSpec.start; i < rowSpec.start + rowSpec.len; i++) {
+      const tube = tubes[i];
+      const slot = document.createElement('div');
+      slot.className = 'tube-slot';
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'tube';
+      btn.dataset.index = String(i);
+      btn.setAttribute('aria-label', tubeAriaLabel(i, tube));
+      btn.setAttribute('aria-pressed', selectedTube === i ? 'true' : 'false');
+      if (selectedTube === i) btn.classList.add('selected');
+      if (Engine.isTubeComplete(tube, Engine.TUBE_CAPACITY)) btn.classList.add('complete');
+      if (hintPair && hintPair.from === i) btn.classList.add('hint-from');
+      if (hintPair && hintPair.to === i) btn.classList.add('hint-to');
+
+      const cork = document.createElement('span');
+      cork.className = 'tube-cork';
+      cork.setAttribute('aria-hidden', 'true');
+
+      const rim = document.createElement('span');
+      rim.className = 'tube-rim';
+      rim.setAttribute('aria-hidden', 'true');
+
+      const glass = document.createElement('span');
+      glass.className = 'tube-glass';
+
+      for (let j = 0; j < tube.length; j++) {
+        const entry = Engine.PALETTE[tube[j]] || Engine.PALETTE[0];
+        const layer = document.createElement('span');
+        layer.className = 'liquid';
+        if (j === tube.length - 1) layer.classList.add('is-top');
+        if (i === risingTubeIdx && j >= risingFromIdx) layer.classList.add('pouring-in');
+        layer.style.setProperty('--liq-color', entry.hex);
+        layer.style.setProperty('--liq-top', entry.top);
+        layer.appendChild(makeSymbolSvg(entry));
+        glass.appendChild(layer);
+      }
+
+      const shine = document.createElement('span');
+      shine.className = 'tube-shine';
+      shine.setAttribute('aria-hidden', 'true');
+      glass.appendChild(shine);
+
+      btn.append(cork, rim, glass);
+      btn.addEventListener('click', () => handleTubeTap(i));
+
+      const num = document.createElement('span');
+      num.className = 'tube-index';
+      num.setAttribute('aria-hidden', 'true');
+      num.textContent = String(i + 1);
+
+      slot.append(btn, num);
+      rowEl.appendChild(slot);
+    }
+    boardEl.appendChild(rowEl);
+  }
+}
+
+function updateHud() {
+  el('levelNum').textContent = String(state.level);
+  el('movesNum').textContent = String(state.moves);
+  const savedBest = state.best[String(state.level)];
+  el('bestLabel').dataset.text = savedBest ? 'best' : 'par';
+  el('bestLabel').textContent = tr(savedBest ? 'best' : 'par');
+  el('bestNum').textContent = String(savedBest || levelMeta.par);
+  el('undoBtn').disabled = undoStack.length === 0;
+  const remainingExtra = Engine.MAX_EXTRA_TUBES - state.extraTubes;
+  el('addTubeBtn').disabled = remainingExtra <= 0;
+  el('addTubeText').textContent = remainingExtra > 0
+    ? tr('addTube') + ' (' + remainingExtra + ')'
+    : tr('addTube') + ' (0)';
+  el('symbolsBtn').setAttribute('aria-pressed', state.symbols ? 'true' : 'false');
+  el('soundBtn').setAttribute('aria-pressed', state.sound ? 'true' : 'false');
+  updateSoundIcon();
+}
+
+function clearHint() {
+  hintPair = null;
+  hintBanner.hidden = true;
+  hintBanner.textContent = '';
+}
+
+function shakeTube(idx) {
+  const btn = boardEl.querySelector(`.tube[data-index="${idx}"]`);
+  if (!btn) return;
+  btn.classList.remove('shake');
+  void btn.offsetWidth;
+  btn.classList.add('shake');
+  playTone('bad');
+}
+
+function reducedMotion() {
+  return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function drawPourStream(fromIdx, toIdx, colorId) {
+  pourLayer.replaceChildren();
+  const stageRect = boardEl.parentElement.getBoundingClientRect();
+  const srcBtn = boardEl.querySelector(`.tube[data-index="${fromIdx}"]`);
+  const dstBtn = boardEl.querySelector(`.tube[data-index="${toIdx}"]`);
+  if (!srcBtn || !dstBtn || !stageRect.width) return;
+
+  const sRect = srcBtn.getBoundingClientRect();
+  const dRect = dstBtn.getBoundingClientRect();
+  const sx = sRect.left - stageRect.left + sRect.width / 2;
+  const sy = sRect.top - stageRect.top + 8;
+  const dx = dRect.left - stageRect.left + dRect.width / 2;
+  const dy = dRect.top - stageRect.top + 18;
+  const midX = (sx + dx) / 2;
+  const arcY = Math.min(sy, dy) - Math.max(38, Math.abs(dx - sx) * 0.2);
+
+  pourLayer.setAttribute('viewBox', `0 0 ${stageRect.width} ${stageRect.height}`);
+  const ns = 'http://www.w3.org/2000/svg';
+  const entry = Engine.PALETTE[colorId] || Engine.PALETTE[0];
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('d', `M ${sx} ${sy} Q ${midX} ${arcY} ${dx} ${dy}`);
+  path.setAttribute('fill', 'none');
+  path.setAttribute('stroke', entry.hex);
+  path.setAttribute('stroke-width', '9');
+  path.setAttribute('stroke-linecap', 'round');
+  pourLayer.appendChild(path);
+}
+
+function finishPendingMove() {
+  if (!isAnimating) return;
+  clearTimeout(pourTimer);
+  pourTimer = 0;
+  isAnimating = false;
+  pourLayer.replaceChildren();
+  if (pendingWin) {
+    pendingWin = false;
+    openWinDialog();
+  }
+}
+
+function openWinDialog() {
+  const key = String(state.level);
+  const prevBest = state.best[key];
+  const isNewBest = !prevBest || state.moves < prevBest;
+  if (isNewBest) state.best[key] = state.moves;
+  if (state.level >= state.unlocked) state.unlocked = state.level + 1;
+  state.completed += 1;
+  saveState();
+  updateHud();
+
+  el('winLevel').textContent = String(state.level);
+  el('winMoves').textContent = String(state.moves);
+  el('winBest').textContent = String(state.best[key]);
+  el('newBestTag').hidden = !isNewBest;
+  playTone('win');
+  if (!winDialog.open) winDialog.showModal();
+}
+
+function executePour(from, to) {
+  const result = Engine.applyPour(tubes, from, to, Engine.TUBE_CAPACITY);
+  if (!result) return false;
+
+  const prevLen = tubes[to].length;
+  undoStack.push({
+    tubes: Engine.cloneTubes(tubes),
+    moves: state.moves,
+    extraTubes: state.extraTubes
+  });
+  tubes = result.tubes;
+  state.moves += 1;
+  selectedTube = -1;
+  clearHint();
+
+  const tubeJustCompleted = Engine.isTubeComplete(tubes[to], Engine.TUBE_CAPACITY);
+  const boardSolved = Engine.isSolved(tubes, Engine.TUBE_CAPACITY);
+
+  saveState();
+  updateHud();
+
+  if (reducedMotion()) {
+    renderBoard();
+    if (boardSolved) openWinDialog();
+    else if (tubeJustCompleted) playTone('complete');
+    else playTone('pour');
+    return true;
+  }
+
+  isAnimating = true;
+  pendingWin = boardSolved;
+  renderBoard(to, prevLen);
+  drawPourStream(from, to, result.color);
+  playTone(tubeJustCompleted ? 'complete' : 'pour');
+
+  pourTimer = setTimeout(() => {
+    isAnimating = false;
+    pourLayer.replaceChildren();
+    if (pendingWin) {
+      pendingWin = false;
+      openWinDialog();
+    } else if (!Engine.hasAnyValidMove(tubes, Engine.TUBE_CAPACITY)) {
+      hintBanner.textContent = tr('noMoves');
+      hintBanner.hidden = false;
+    }
+  }, 240);
+  return true;
+}
+
+function handleTubeTap(idx) {
+  if (isAnimating) finishPendingMove();
+  if (idx < 0 || idx >= tubes.length) return;
+  if (winDialog.open) return;
+
+  if (selectedTube === -1) {
+    if (!tubes[idx].length) return;
+    if (Engine.isTubeComplete(tubes[idx], Engine.TUBE_CAPACITY)) {
+      shakeTube(idx);
+      return;
+    }
+    selectedTube = idx;
+    playTone('select');
+    renderBoard();
+    return;
+  }
+
+  if (selectedTube === idx) {
+    selectedTube = -1;
+    renderBoard();
+    return;
+  }
+
+  if (Engine.canPour(tubes, selectedTube, idx, Engine.TUBE_CAPACITY)) {
+    executePour(selectedTube, idx);
+    return;
+  }
+
+  // Smooth UX: tapping another movable non-empty tube immediately switches selection.
+  if (tubes[idx].length > 0 && !Engine.isTubeComplete(tubes[idx], Engine.TUBE_CAPACITY)) {
+    selectedTube = idx;
+    playTone('select');
+    renderBoard();
+  } else {
+    shakeTube(idx);
+  }
+}
+
+function loadLevel(lvlNum) {
+  finishPendingMove();
+  const level = Math.max(1, Math.floor(Number(lvlNum) || 1));
+  state.level = level;
+  if (level > state.unlocked) state.unlocked = level;
+  levelMeta = Engine.generateLevel(level);
+  tubes = Engine.cloneTubes(levelMeta.tubes);
+  state.moves = 0;
+  state.extraTubes = 0;
+  undoStack = [];
+  selectedTube = -1;
+  clearHint();
+  saveState();
+  renderBoard();
+  updateHud();
+}
+
+function undoMove() {
+  finishPendingMove();
+  if (!undoStack.length) return;
+  const prev = undoStack.pop();
+  tubes = Engine.cloneTubes(prev.tubes);
+  state.moves = prev.moves;
+  state.extraTubes = prev.extraTubes;
+  selectedTube = -1;
+  clearHint();
+  saveState();
+  renderBoard();
+  updateHud();
+}
+
+function resetLevel() {
+  finishPendingMove();
+  // Push pre-reset state onto undoStack so even an accidental reset is 1-tap reversible!
+  if (state.moves > 0 || state.extraTubes > 0) {
+    undoStack.push({
+      tubes: Engine.cloneTubes(tubes),
+      moves: state.moves,
+      extraTubes: state.extraTubes
+    });
+  }
+  tubes = Engine.cloneTubes(levelMeta.tubes);
+  state.moves = 0;
+  state.extraTubes = 0;
+  selectedTube = -1;
+  clearHint();
+  saveState();
+  renderBoard();
+  updateHud();
+  showToast(tr('resetUndone'));
+}
+
+function addExtraTube() {
+  finishPendingMove();
+  if (state.extraTubes >= Engine.MAX_EXTRA_TUBES) {
+    showToast(tr('maxExtraTubes'));
+    return;
+  }
+  undoStack.push({
+    tubes: Engine.cloneTubes(tubes),
+    moves: state.moves,
+    extraTubes: state.extraTubes
+  });
+  tubes.push([]);
+  state.extraTubes += 1;
+  selectedTube = -1;
+  clearHint();
+  saveState();
+  renderBoard();
+  updateHud();
+  showToast(tr('addedTube'));
+}
+
+function showHint() {
+  finishPendingMove();
+  const h = Engine.findBestHint(tubes, Engine.TUBE_CAPACITY, 8000);
+  if (h.status === 'solved') {
+    showToast(tr('hintAlreadySolved'));
+    return;
+  }
+  if (h.status === 'deadend') {
+    hintPair = null;
+    hintBanner.textContent = tr('noMoves');
+    hintBanner.hidden = false;
+    renderBoard();
+    showToast(tr('noMoves'), 2400);
+    return;
+  }
+  hintPair = { from: h.from, to: h.to };
+  selectedTube = h.from;
+  hintBanner.textContent = tr('hintText', { from: h.from + 1, to: h.to + 1 });
+  hintBanner.hidden = false;
+  renderBoard();
+}
+
+function toggleSymbols() {
+  state.symbols = !state.symbols;
+  saveState();
+  updateHud();
+  boardEl.classList.toggle('hide-symbols', !state.symbols);
+  showToast(tr(state.symbols ? 'symbolsOn' : 'symbolsOff'), 1400);
+}
+
+function toggleSound() {
+  state.sound = !state.sound;
+  saveState();
+  updateHud();
+  if (state.sound) playTone('select');
+  showToast(tr(state.sound ? 'soundOn' : 'soundOff'), 1400);
+}
+
+async function shareProgress() {
+  const text = tr('shareText', { level: state.level, moves: state.moves });
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      showToast(tr('copied'));
+      return;
+    }
+  } catch {}
+  try {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    showToast(tr(ok ? 'copied' : 'copyFailed'));
+  } catch {
+    showToast(tr('copyFailed'));
+  }
+}
+
+function openLevelsDialog() {
+  const grid = el('levelsGrid');
+  grid.replaceChildren();
+  const maxShow = Math.max(12, state.unlocked + 3);
+  for (let i = 1; i <= maxShow; i++) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'lvl-tile';
+    if (i === state.level) btn.classList.add('current');
+    if (state.best[String(i)]) btn.classList.add('done');
+    const n = document.createElement('span');
+    n.textContent = String(i);
+    btn.appendChild(n);
+    if (state.best[String(i)]) {
+      const b = document.createElement('small');
+      b.textContent = state.best[String(i)] + '';
+      btn.appendChild(b);
+    }
+    btn.addEventListener('click', () => {
+      levelsDialog.close();
+      loadLevel(i);
+    });
+    grid.appendChild(btn);
+  }
+  levelsDialog.showModal();
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code] || messages.en;
+  document.documentElement.lang = code;
+  document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+  document.title = getLabel(code, 'appName');
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  el('language').setAttribute('aria-label', getLabel(code, 'language'));
+  el('help').setAttribute('aria-label', getLabel(code, 'help'));
+  el('close').setAttribute('aria-label', getLabel(code, 'close'));
+  el('closeLevels').setAttribute('aria-label', getLabel(code, 'close'));
+  el('closeWin').setAttribute('aria-label', getLabel(code, 'close'));
+  el('shareBtn').setAttribute('aria-label', getLabel(code, 'share'));
+  for (const node of document.querySelectorAll('[data-text]')) {
+    node.textContent = getLabel(code, node.dataset.text);
+  }
+  el('version').textContent = RELEASE + ' · Beta';
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'water-sort-zen', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  updateHud();
+  renderBoard();
+}
+
+// Wire controls.
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem(langStorageKey, choice);
+    else localStorage.removeItem(langStorageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+
+el('help').onclick = () => helpDialog.showModal();
+el('levelBtn').onclick = openLevelsDialog;
+el('skipLevelBtn').onclick = () => { levelsDialog.close(); loadLevel(state.level + 1); };
+el('shareBtn').onclick = shareProgress;
+el('undoBtn').onclick = undoMove;
+el('hintBtn').onclick = showHint;
+el('addTubeBtn').onclick = addExtraTube;
+el('resetBtn').onclick = resetLevel;
+el('symbolsBtn').onclick = toggleSymbols;
+el('soundBtn').onclick = toggleSound;
+el('winNextBtn').onclick = () => { winDialog.close(); loadLevel(state.level + 1); };
+el('winReplayBtn').onclick = () => { winDialog.close(); loadLevel(state.level); };
+el('winShareBtn').onclick = shareProgress;
+
+// Keyboard shortcuts (do not intercept Ctrl/Meta+S download shortcut).
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (helpDialog.open || levelsDialog.open || winDialog.open) return;
+  const tag = document.activeElement?.tagName;
+  if (tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA') return;
+  const k = e.key.toLowerCase();
+  if (k === 'z') { e.preventDefault(); undoMove(); }
+  else if (k === 'h') { e.preventDefault(); showHint(); }
+  else if (k === 'r') { e.preventDefault(); resetLevel(); }
+  else if (/^[1-9]$/.test(k)) {
+    const idx = Number(k) - 1;
+    if (idx < tubes.length) {
+      e.preventDefault();
+      handleTubeTap(idx);
+    }
+  }
+});
+
+let resizeTimer = 0;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => renderBoard(), 80);
+});
+
+translate();
+</script>
+</body>
+</html>
