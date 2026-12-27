@@ -80,3 +80,7 @@ node tools/preview.mjs
 - **正式網址**：https://peterkuo.github.io/water-sort-zen/
 - **發布版號**：v001
 - **公關佇列**：已透過 `publish-app.mjs water-sort-zen --sync --queue` 投遞至 `webApps` 待合批收錄。
+
+## v002 底線修繕（2026-12-27）
+- `style.css` 補齊全域 `[hidden] { display: none !important; }`（R105/R143）。
+- `locales.js` 補齊其餘 15 語系（`ja`/`ko`/`es`/`pt`/`fr`/`de`/`it`/`ru`/`tr`/`ar`/`hi`/`bn`/`id`/`vi`/`th`）缺少的 13 個鍵（`subtitle`、`color0`–`color11`），共 195 筆。
